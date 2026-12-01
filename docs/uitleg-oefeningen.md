@@ -108,6 +108,17 @@ Vier soorten vragen:
   - een stuk van de hoek aantikken: "Kijk goed naar de hoek. Tik in de tekening op het stuk dat ik vraag."
 - **Vraag:** de vraag op het scherm ("Welke lijn is dit?", "Wat is geel gekleurd?" …) **en de antwoorden** ("gebogen lijn, rechte lijn of gebroken lijn?"). Dit is geen leesoefening, dus voorlezen mag.
 
+### Dichtbij of ver (meetkunde)
+- **Uitleg:** "Kijk goed naar de foto. Van dichtbij zie je alles groot, maar je ziet maar een klein stukje. Van ver zie je alles klein, en je ziet veel meer rondom. Tik op je antwoord."
+- **Vraag:** de vraag op het scherm ("Welke foto is van dichtbij getrokken?", "Is deze foto van dichtbij of van ver getrokken?" …).
+
+### Wat zie je? (meetkunde)
+- **Uitleg**, per soort vraag (de Buddy staat zelf op het nummer op de tekening):
+  - links of rechts: "Bovenaan zie je de tafel van bovenaf. Ik sta op het nummer. Doe alsof jij daar staat en naar de tafel kijkt. Wat is dan links, en wat is rechts? Tik op je antwoord."
+  - wat zie je: "Bovenaan zie je de tafel van bovenaf. Ik sta op het nummer. Doe alsof jij daar staat en naar de tafel kijkt. Wat staat links, wat staat rechts, en wat staat vooraan, dicht bij jou? Tik op de tekening die jij dan ziet."
+  - waar sta je: "Kijk naar de tekening onderaan. Wat staat links, wat staat rechts, en wat staat vooraan? Zoek op de tafel van bovenaf waar je dan moet staan. Tik op dat nummer."
+- **Vraag:** de vraag op het scherm ("Je staat op {3}. Wat zie je?", "Je staat op {1}. Staat de {appel} links of rechts van de {fles}?", "Op welk nummer sta je als je dit ziet?").
+
 ## Rekenen in de 3de kleuterklas
 
 Een kleuter kan niet lezen: de Buddy zegt **elke vraag vanzelf**, ook opnieuw na een fout. De uitlegknop geeft de uitleg hieronder.

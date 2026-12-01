@@ -4,6 +4,8 @@ import {
   explainComparison,
   explainGeometry,
   explainHalfDouble,
+  explainNearFar,
+  explainViewpoint,
   explainSplitBox,
   sayCalculation,
   sayEuro,
@@ -65,5 +67,15 @@ describe('what the Buddy says in an exercise', () => {
       EXPLAIN.geometryChoose,
       'Tik de gebogen lijn aan.',
     ]);
+  });
+
+  it('Dichtbij of ver: the explanation, then the question', () => {
+    expect(explainNearFar({ prompt: 'Welke foto is van ver getrokken?' })).toEqual([EXPLAIN.nearFar, 'Welke foto is van ver getrokken?']);
+  });
+
+  it('Wat zie je?: its own explanation per kind of question', () => {
+    expect(explainViewpoint({ format: 'side', prompt: 'p' })[0]).toBe(EXPLAIN.viewpointSide);
+    expect(explainViewpoint({ format: 'what', prompt: 'p' })[0]).toBe(EXPLAIN.viewpointWhat);
+    expect(explainViewpoint({ format: 'where', prompt: 'p' })).toEqual([EXPLAIN.viewpointWhere, 'p']);
   });
 });

@@ -125,6 +125,8 @@ export const EXERCISE_CATALOG: Record<string, ExerciseTypeInfo> = {
       return n ? `${n} ${n === 1 ? 'onderdeel' : 'onderdelen'}` : '';
     },
   },
+  '/exercises/near-far': { name: 'Dichtbij of ver', rule: 'Geen instellingen: 6 vragen met foto\'s van de eigen Buddy' },
+  '/exercises/viewpoint': { name: 'Wat zie je?', rule: 'Geen instellingen: eerst 2, dan 3 dingen op de tafel' },
 
   // Andere
   '/exercises/clock': {

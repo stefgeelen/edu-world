@@ -37,6 +37,8 @@ const ExerciseWriteLetter = lazy(() => import('@/screens/ExerciseWriteLetter').t
 const ExerciseSumSplit = lazy(() => import('@/screens/ExerciseSumSplit').then(m => ({ default: m.ExerciseSumSplit })));
 const ExerciseEvenOdd = lazy(() => import('@/screens/ExerciseEvenOdd').then(m => ({ default: m.ExerciseEvenOdd })));
 const ExerciseGeometryTerms = lazy(() => import('@/screens/ExerciseGeometryTerms').then(m => ({ default: m.ExerciseGeometryTerms })));
+const ExerciseNearFar = lazy(() => import('@/screens/ExerciseNearFar').then(m => ({ default: m.ExerciseNearFar })));
+const ExerciseViewpoint = lazy(() => import('@/screens/ExerciseViewpoint').then(m => ({ default: m.ExerciseViewpoint })));
 const ExerciseHalfDouble = lazy(() => import('@/screens/ExerciseHalfDouble').then(m => ({ default: m.ExerciseHalfDouble })));
 const ExerciseNumberSense = lazy(() => import('@/screens/ExerciseNumberSense').then(m => ({ default: m.ExerciseNumberSense })));
 const ExerciseTimesTables = lazy(() => import('@/screens/ExerciseTimesTables').then(m => ({ default: m.ExerciseTimesTables })));
@@ -104,6 +106,8 @@ export const appRoutes = (
     <Route path="exercises/number-sense/:id" element={<S><ExerciseNumberSense /></S>} />
     <Route path="exercises/times-tables/:id" element={<S><ExerciseTimesTables /></S>} />
     <Route path="exercises/geometry-terms/:id" element={<S><ExerciseGeometryTerms /></S>} />
+    <Route path="exercises/near-far/:id" element={<S><ExerciseNearFar /></S>} />
+    <Route path="exercises/viewpoint/:id" element={<S><ExerciseViewpoint /></S>} />
     <Route path="badges" element={<S><BadgeOverview /></S>} />
     <Route path="badges/:id" element={<S><BadgeDetail /></S>} />
 

@@ -59,6 +59,14 @@ export const EXPLAIN = {
   geometryName: 'Kijk goed naar de tekening. Hoe heet wat je ziet? Tik op het juiste woord.',
   geometryChoose: 'Kijk goed naar de tekeningen. Welke past bij de vraag? Tik erop.',
   geometryTap: 'Kijk goed naar de hoek. Tik in de tekening op het stuk dat ik vraag.',
+  nearFar:
+    'Kijk goed naar de foto. Van dichtbij zie je alles groot, maar je ziet maar een klein stukje. Van ver zie je alles klein, en je ziet veel meer rondom. Tik op je antwoord.',
+  viewpointSide:
+    'Bovenaan zie je de tafel van bovenaf. Ik sta op het nummer. Doe alsof jij daar staat en naar de tafel kijkt. Wat is dan links, en wat is rechts? Tik op je antwoord.',
+  viewpointWhat:
+    'Bovenaan zie je de tafel van bovenaf. Ik sta op het nummer. Doe alsof jij daar staat en naar de tafel kijkt. Wat staat links, wat staat rechts, en wat staat vooraan, dicht bij jou? Tik op de tekening die jij dan ziet.',
+  viewpointWhere:
+    'Kijk naar de tekening onderaan. Wat staat links, wat staat rechts, en wat staat vooraan? Zoek op de tafel van bovenaf waar je dan moet staan. Tik op dat nummer.',
   language: 'Tik op de luidspreker en luister naar het woord. Zoek dat woord en tik erop.',
   pictureWord: 'Tik op de luidspreker en luister. Sleep het juiste woord naar de prent.',
   wordMaker: 'Luister naar het woord. Een stukje staat er al. Welke letter moet ervoor? Tik erop.',
@@ -188,4 +196,16 @@ export function explainGeometry(mode: string | null, q: { prompt: string; format
   if (mode === null || !q) return [EXPLAIN.geometryPick];
   if (q.format === 'name' && q.options) return [EXPLAIN.geometryName, `${q.prompt} ${sayChoices(q.options)}?`];
   return [q.format === 'tap' ? EXPLAIN.geometryTap : EXPLAIN.geometryChoose, q.prompt];
+}
+
+/** Dichtbij of ver: de uitleg en dan de vraag op het scherm. */
+export function explainNearFar(q: { prompt: string } | undefined): string[] {
+  return q ? [EXPLAIN.nearFar, q.prompt] : [EXPLAIN.nearFar];
+}
+
+/** Wat zie je?: per soort vraag een eigen uitleg, dan de vraag op het scherm. */
+export function explainViewpoint(q: { prompt: string; format: 'side' | 'what' | 'where' } | undefined): string[] {
+  if (!q) return [EXPLAIN.viewpointWhat];
+  const text = q.format === 'side' ? EXPLAIN.viewpointSide : q.format === 'where' ? EXPLAIN.viewpointWhere : EXPLAIN.viewpointWhat;
+  return [text, q.prompt];
 }
