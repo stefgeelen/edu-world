@@ -146,8 +146,8 @@ export type ViewpointQuestion =
   | { format: 'what'; prompt: string; layout: Layout; spot: Spot; options: Spot[]; answer: number }
   /** One side view: on which spot do you stand? Tap the number on the plan. */
   | { format: 'where'; prompt: string; layout: Layout; spot: Spot; answer: Spot }
-  /** Stand on a spot, no picture: is this thing left or right of that one? */
-  | { format: 'side'; prompt: string; layout: Layout; spot: Spot; options: SideWord[]; answer: SideWord };
+  /** Stand on a spot, no picture: is this thing left or right of that one? `things` = the two named, in that order. */
+  | { format: 'side'; prompt: string; layout: Layout; spot: Spot; things: [ThingKind, ThingKind]; options: SideWord[]; answer: SideWord };
 
 export type SideWord = 'links' | 'rechts';
 export const SIDE_WORDS: SideWord[] = ['links', 'rechts'];
@@ -181,6 +181,7 @@ export function sideQuestion(layout: Layout): ViewpointQuestion | null {
     prompt: `Je staat op ${spot}. Staat de ${THING_NAMES[a.kind]} links of rechts van de ${THING_NAMES[b.kind]}?`,
     layout,
     spot,
+    things: [a.kind, b.kind],
     options: SIDE_WORDS,
     answer: a.col < b.col ? 'links' : 'rechts',
   };

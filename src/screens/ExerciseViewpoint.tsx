@@ -45,6 +45,7 @@ export function ExerciseViewpoint() {
                   layout={question.layout}
                   standOn={question.format === 'where' ? undefined : question.spot}
                   buddyArt={buddyArt}
+                  highlight={question.format === 'side' ? question.things : undefined}
                   tap={question.format === 'where'
                     ? { onTap: run.answer, tapped: selected as Spot | null, status }
                     : undefined}

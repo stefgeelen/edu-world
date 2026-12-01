@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import {
   RAISE_PER_STEP,
   sideView,
   SPOTS,
+  THING_NAMES,
   THING_SIZE,
   viewSignature,
   type Layout,
@@ -31,11 +31,15 @@ const GOLD = '#fbbf24';
 
 // ── The plan (from above) ──────────────────────────────────────────────────
 
-const PLAN = 280;
+const PLAN = 360;
 const MID = PLAN / 2;
-const CELL = 38;
+const CELL = 58;
+const TABLE_HALF = 94;
+const SPOT_R = 126;
 const SPOT_AT: Record<Spot, [number, number]> = { 1: [-1, 0], 2: [0, -1], 3: [1, 0], 4: [0, 1] };
 const spotXY = (spot: Spot, r: number): [number, number] => [MID + SPOT_AT[spot][0] * r, MID + SPOT_AT[spot][1] * r];
+/** The things on the plan: the same little drawings as in the side views, smaller. */
+const PLAN_SCALE = 0.72;
 
 export interface SpotTap {
   onTap: (spot: Spot) => void;
@@ -44,23 +48,45 @@ export interface SpotTap {
 }
 
 /**
- * The table from above. `standOn` puts the Buddy at that spot; `tap` makes
- * the four numbers tappable (the "where do you stand?" questions).
+ * The table from above. `standOn` puts the Buddy at that spot, with a light
+ * beam over the table to show which way it looks; `highlight` rings the
+ * things a question names and writes their name; `tap` makes the four
+ * numbers tappable (the "where do you stand?" questions).
+ *
+ * The things are drawn upright (as you know them), not as circles from
+ * above: a child could not tell a beker from an appel that way.
  */
-export function TablePlan({ layout, standOn, buddyArt, tap, className }: {
+export function TablePlan({ layout, standOn, buddyArt, highlight = [], tap, className }: {
   layout: Layout;
   standOn?: Spot;
   buddyArt?: string;
+  highlight?: ThingKind[];
   tap?: SpotTap;
   className?: string;
 }) {
   return (
     <svg viewBox={`0 0 ${PLAN} ${PLAN}`} className={cn('h-auto w-full', className)} role="img" aria-label="De tafel van bovenaf" data-testid="table-plan">
-      <rect x={MID - 62} y={MID - 62} width={124} height={124} rx={10} fill={WOOD.top} stroke={WOOD.edge} strokeWidth={5} />
-      {layout.map((t) => <TopThing key={t.kind} kind={t.kind} cx={MID + t.x * CELL} cy={MID + t.y * CELL} />)}
+      <rect x={MID - TABLE_HALF} y={MID - TABLE_HALF} width={TABLE_HALF * 2} height={TABLE_HALF * 2} rx={12} fill={WOOD.top} stroke={WOOD.edge} strokeWidth={5} />
+      {standOn && <LookBeam spot={standOn} />}
+
+      {layout.map((t) => {
+        const cx = MID + t.x * CELL;
+        const cy = MID + t.y * CELL;
+        const named = highlight.includes(t.kind);
+        return (
+          <g key={t.kind} data-testid={`plan-thing-${t.kind}`} data-highlight={named || undefined}>
+            {named && <circle cx={cx} cy={cy - 2} r={28} fill={GOLD} fillOpacity={0.22} stroke={GOLD} strokeWidth={3} />}
+            <ellipse cx={cx} cy={cy + 17} rx={15} ry={4} fill="#3b2410" opacity={0.3} />
+            <g transform={`translate(${cx} ${cy + 17}) scale(${PLAN_SCALE})`}>
+              <SideThing kind={t.kind} cx={0} by={0} />
+            </g>
+            {named && <NameTag x={cx} y={cy + 34}>{THING_NAMES[t.kind]}</NameTag>}
+          </g>
+        );
+      })}
 
       {SPOTS.map((spot) => {
-        const [x, y] = spotXY(spot, 90);
+        const [x, y] = spotXY(spot, SPOT_R);
         const here = standOn === spot;
         const tapped = tap?.tapped === spot;
         const ring = tapped ? (tap!.status === 'incorrect' ? WRONG : tap!.status === 'correct' ? RIGHT : GOLD) : here ? GOLD : '#a78bfa';
@@ -84,52 +110,32 @@ export function TablePlan({ layout, standOn, buddyArt, tap, className }: {
       })}
 
       {standOn && buddyArt && (() => {
-        const [x, y] = spotXY(standOn, 120);
+        const [x, y] = spotXY(standOn, 158);
         return <image href={buddyArt} x={x - 19} y={y - 19} width={38} height={38} data-testid="plan-buddy" />;
       })()}
     </svg>
   );
 }
 
-function TopThing({ kind, cx, cy }: { kind: ThingKind; cx: number; cy: number }) {
-  const { fill, dark } = COLOURS[kind];
-  let shape: ReactNode;
-  switch (kind) {
-    case 'bottle':
-      shape = (
-        <>
-          <circle cx={cx} cy={cy} r={11} fill={fill} stroke={dark} strokeWidth={2.5} />
-          <circle cx={cx} cy={cy} r={4.5} fill={dark} />
-        </>
-      );
-      break;
-    case 'box':
-      shape = (
-        <>
-          <rect x={cx - 14} y={cy - 14} width={28} height={28} rx={2} fill={fill} stroke={dark} strokeWidth={2.5} />
-          <line x1={cx - 14} y1={cy} x2={cx + 14} y2={cy} stroke={dark} strokeWidth={2} />
-        </>
-      );
-      break;
-    case 'apple':
-      shape = (
-        <>
-          <circle cx={cx} cy={cy} r={11} fill={fill} stroke={dark} strokeWidth={2.5} />
-          <circle cx={cx} cy={cy} r={2.5} fill="#78350f" />
-          <ellipse cx={cx + 5} cy={cy - 4} rx={4} ry={2.2} fill="#16a34a" transform={`rotate(-30 ${cx + 5} ${cy - 4})`} />
-        </>
-      );
-      break;
-    case 'cup':
-      shape = (
-        <>
-          <circle cx={cx} cy={cy} r={12} fill={fill} stroke={dark} strokeWidth={2.5} />
-          <circle cx={cx} cy={cy} r={8} fill={dark} opacity={0.55} />
-        </>
-      );
-      break;
-  }
-  return <g data-thing={kind}>{shape}</g>;
+/** A light beam from the spot over the whole table: "from here I look that way". */
+function LookBeam({ spot }: { spot: Spot }) {
+  const [dx, dy] = SPOT_AT[spot];
+  const apex: [number, number] = [MID + dx * (SPOT_R - 20), MID + dy * (SPOT_R - 20)];
+  const base: [number, number] = [MID - dx * TABLE_HALF, MID - dy * TABLE_HALF];
+  const side: [number, number] = [-dy * TABLE_HALF, dx * TABLE_HALF];
+  const points = [apex, [base[0] + side[0], base[1] + side[1]], [base[0] - side[0], base[1] - side[1]]]
+    .map(([x, y]) => `${x},${y}`).join(' ');
+  return <polygon points={points} fill={GOLD} opacity={0.3} data-testid="look-beam" />;
+}
+
+function NameTag({ x, y, children }: { x: number; y: number; children: string }) {
+  const w = children.length * 9 + 14;
+  return (
+    <g>
+      <rect x={x - w / 2} y={y - 10} width={w} height={20} rx={10} fill="#1c1134" stroke={GOLD} strokeWidth={1.5} />
+      <text x={x} y={y + 1} fill={GOLD} fontSize={13} fontWeight={900} textAnchor="middle" dominantBaseline="middle">{children}</text>
+    </g>
+  );
 }
 
 // ── The side view (from one spot) ──────────────────────────────────────────

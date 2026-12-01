@@ -72,10 +72,23 @@ describe('ExerciseViewpoint', () => {
     expect(right.querySelector('[data-testid="table-side-view"]')).toHaveAttribute('data-view', 'apple|box|bottle');
   });
 
+  it('"side": the Buddy looks over the table and the two named things are ringed and named', () => {
+    runMock = [side];
+    render(<ExerciseViewpoint />);
+    if (side.format !== 'side') throw new Error();
+    expect(screen.getByTestId('look-beam')).toBeInTheDocument();
+    for (const kind of side.things) {
+      expect(screen.getByTestId(`plan-thing-${kind}`)).toHaveAttribute('data-highlight', 'true');
+    }
+    const other = WORKSHEET.find((t) => !side.things.includes(t.kind))!;
+    expect(screen.getByTestId(`plan-thing-${other.kind}`)).not.toHaveAttribute('data-highlight');
+  });
+
   it('"where": tapping the wrong number costs a heart and the question stays', () => {
     runMock = [where];
     render(<ExerciseViewpoint />);
     expect(screen.queryByTestId('plan-buddy')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('look-beam')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('spot-3'));
     expect(screen.getByText('Bijna! Probeer nog eens.')).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(1500); });

@@ -108,6 +108,7 @@ describe('questions', () => {
       expect(sa.visible && sb.visible).toBe(true);
       expect(sa.col).not.toBe(sb.col);
       expect(q.answer).toBe(sa.col < sb.col ? 'links' : 'rechts');
+      expect(q.things).toEqual([sa.kind, sb.kind]);
     }
   });
 
