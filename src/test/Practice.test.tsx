@@ -72,6 +72,25 @@ beforeEach(() => {
 });
 
 describe('Practice', () => {
+  it('says on a calculating tile whether it is plus, min or both', () => {
+    menuState = {
+      data: makeMenu({
+        exercises: [
+          option({ type_key: '/exercises/math', title: 'Sommen tot 10', subject: 'math', config: { operators: ['+', '-'], maxNumber: 10 } }),
+          option({ type_key: '/exercises/split-box', title: 'Splitsen tot 10', subject: 'math' }),
+          option({ type_key: '/exercises/clock', title: 'Klok lezen', subject: 'math' }),
+        ],
+      }),
+      isLoading: false,
+      isError: false,
+    };
+    renderPractice();
+    expect(screen.getByText('+ en −')).toBeInTheDocument();
+    expect(screen.getByText('alleen +')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Sommen tot 10, plus en min,/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Klok lezen, \d+ Munten/ })).toBeInTheDocument();
+  });
+
   it('groups the exercises by subject and leaves out subjects without any', () => {
     renderPractice();
     const math = screen.getByRole('region', { name: /Rekenen/ });

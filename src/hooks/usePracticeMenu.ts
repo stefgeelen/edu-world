@@ -23,6 +23,8 @@ export interface PracticeOption {
   grade?: number;
   /** Still in test: only admins get it. Never a Wish, never a quick start. */
   admin_only?: boolean;
+  /** The row's settings (e.g. Sommen's operators); used for the tile's "+ en −" label. */
+  config?: unknown;
 }
 
 export interface BuddyWish {

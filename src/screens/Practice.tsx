@@ -11,7 +11,8 @@ import { useCurrentChild } from '@/hooks/useCompleteExercise';
 import { firstTimeSpoken } from '@/lib/spokenOnce';
 import { isRepeated, usePracticeMenu, wishOpen, type PracticeMenu, type PracticeOption } from '@/hooks/usePracticeMenu';
 import { practiceGreeting } from '@/lib/buddy/messages';
-import { SUBJECTS } from '@/data/exerciseTypes';
+import { SUBJECTS, exerciseOperations } from '@/data/exerciseTypes';
+import { OperationsBadge } from '@/components/dashboard/OperationsBadge';
 import { ExerciseTypeIcon } from '@/components/buddy/ExerciseTypeIcon';
 import { Ornaments, Payout, StarryBackground } from '@/components/dashboard/Vitrine';
 import { VITRINE } from '@/components/dashboard/vitrineStyles';
@@ -232,6 +233,7 @@ function OptionCard({
 }) {
   const wish = wishOpen(option);
   const payout = option.next_munten + (wish ? wishBonus : 0);
+  const operations = exerciseOperations(option.type_key, option.config);
 
   return (
     <motion.button
@@ -240,7 +242,7 @@ function OptionCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.04, 0.4), type: 'spring', bounce: 0.15 }}
       onClick={onStart}
-      aria-label={`${option.title}, ${payout} Munten${wish ? ', een wens van je Buddy' : ''}${repeated ? ', die ken je al' : ''}`}
+      aria-label={`${option.title}${operations ? `, ${operations.spoken}` : ''}, ${payout} Munten${wish ? ', een wens van je Buddy' : ''}${repeated ? ', die ken je al' : ''}`}
       className={cn(
         'relative flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-center backdrop-blur-sm transition-all hover:-translate-y-0.5 active:translate-y-0',
         wish
@@ -260,6 +262,7 @@ function OptionCard({
       )}
       <ExerciseTypeIcon typeKey={option.type_key} subject={option.subject} muted={repeated} />
       <p className={cn('text-sm font-bold leading-tight', repeated ? 'text-white/50' : 'text-white/90')}>{option.title}</p>
+      {operations && <OperationsBadge operations={operations} muted={repeated} />}
       <span aria-hidden>
         <Payout amount={payout} muted={repeated} />
       </span>

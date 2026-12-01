@@ -121,3 +121,52 @@ export const SUBJECT_EXERCISES: Record<Subject, string> = {
   geometry: 'meetkundeoefeningen',
   other: 'oefeningen',
 };
+
+/**
+ * Which calculations a type of exercise asks, so a tile can say whether it is
+ * only plus, only min, or both mixed ("Sommen tot 10" alone does not say).
+ * Sommen reads its row's config.operators (each question picks one at
+ * random); the other types always ask the same: Splitsdoos, Getallen splitsen
+ * and Splitsen over 10 build a sum, Aftrekdoos takes away.
+ */
+export interface ExerciseOperations {
+  /** "+ en −", "alleen +", "alleen −" */
+  label: string;
+  /** For screen readers: "plus en min", "alleen plus" */
+  spoken: string;
+}
+
+const OPERATION_NAMES: Record<string, { sign: string; spoken: string }> = {
+  '+': { sign: '+', spoken: 'plus' },
+  '-': { sign: '−', spoken: 'min' },
+  '−': { sign: '−', spoken: 'min' },
+  '*': { sign: '×', spoken: 'maal' },
+  '×': { sign: '×', spoken: 'maal' },
+  '/': { sign: ':', spoken: 'gedeeld door' },
+  '÷': { sign: ':', spoken: 'gedeeld door' },
+  ':': { sign: ':', spoken: 'gedeeld door' },
+};
+
+const FIXED_OPERATORS: Record<string, string[]> = {
+  '/exercises/bonds': ['+'],
+  '/exercises/split-box': ['+'],
+  '/exercises/sum-split': ['+'],
+  '/exercises/subtract-box': ['-'],
+};
+
+export function exerciseOperations(typeKey: string, config?: unknown): ExerciseOperations | null {
+  let operators = FIXED_OPERATORS[typeKey];
+  if (typeKey === '/exercises/math') {
+    const fromConfig = config && typeof config === 'object' ? (config as { operators?: unknown }).operators : undefined;
+    // Without a config the exercise falls back to plus and min (difficultyConfig).
+    operators = Array.isArray(fromConfig) && fromConfig.length ? fromConfig.map(String) : ['+', '-'];
+  }
+  if (!operators) return null;
+  const names = operators
+    .map((o) => OPERATION_NAMES[o])
+    .filter((n, i, all) => n && all.findIndex((m) => m?.sign === n.sign) === i);
+  if (names.length === 0) return null;
+  if (names.length === 1) return { label: `alleen ${names[0].sign}`, spoken: `alleen ${names[0].spoken}` };
+  const join = (parts: string[]) => `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}`;
+  return { label: join(names.map((n) => n.sign)), spoken: join(names.map((n) => n.spoken)) };
+}

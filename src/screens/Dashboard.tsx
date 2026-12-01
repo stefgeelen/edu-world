@@ -14,6 +14,8 @@ import { useKleuterSays } from '@/hooks/useKindergarten';
 import { useChildRewards, rewardCountdown } from '@/hooks/useChildRewards';
 import { quickStarts, isRepeated, usePracticeMenu, wishOpen, type PracticeMenu, type PracticeOption } from '@/hooks/usePracticeMenu';
 import { ExerciseTypeIcon } from '@/components/buddy/ExerciseTypeIcon';
+import { OperationsBadge } from '@/components/dashboard/OperationsBadge';
+import { exerciseOperations } from '@/data/exerciseTypes';
 import { APP_PATHS, startExerciseFrom } from '@/routes/paths';
 import { cn } from '@/lib/utils';
 import { Payout, StarryBackground } from '@/components/dashboard/Vitrine';
@@ -318,13 +320,16 @@ function WishStars({ buddyName, done, total }: { buddyName: string; done: number
   );
 }
 
-const startLabel = (option: PracticeOption, payout: number, wish: boolean) =>
-  `Start ${option.title}, ${payout} Munten${wish ? ', een wens van je Buddy' : ''}`;
+const startLabel = (option: PracticeOption, payout: number, wish: boolean) => {
+  const operations = exerciseOperations(option.type_key, option.config);
+  return `Start ${option.title}${operations ? `, ${operations.spoken}` : ''}, ${payout} Munten${wish ? ', een wens van je Buddy' : ''}`;
+};
 
 /** The one big button: the first quick start, an open wish when there is one. */
 function PlayButton({ option, menu, onStart }: { option: PracticeOption; menu: PracticeMenu; onStart: () => void }) {
   const wish = wishOpen(option);
   const payout = option.next_munten + (wish ? menu.wish_bonus : 0);
+  const operations = exerciseOperations(option.type_key, option.config);
   return (
     <button
       type="button"
@@ -340,6 +345,11 @@ function PlayButton({ option, menu, onStart }: { option: PracticeOption; menu: P
         <span className="block text-base font-extrabold text-[#5a2e00] leading-tight line-clamp-2">
           {wish ? `Wens: ${option.title}` : option.title}
         </span>
+        {operations && (
+          <span aria-hidden className="mt-1 inline-flex rounded-full bg-[#3a1d00]/15 px-2 py-0.5 text-xs font-black leading-none text-[#3a1d00]">
+            {operations.label}
+          </span>
+        )}
       </span>
       <span className="shrink-0 rounded-full bg-[#3a1d00]/15 px-2.5 py-1 text-base font-black text-[#3a1d00] whitespace-nowrap">
         +{payout} <span aria-hidden>🪙</span>
@@ -353,6 +363,7 @@ function QuickStart({ option, menu, onStart }: { option: PracticeOption; menu: P
   const wish = wishOpen(option);
   const repeated = isRepeated(option, menu);
   const payout = option.next_munten + (wish ? menu.wish_bonus : 0);
+  const operations = exerciseOperations(option.type_key, option.config);
   return (
     <button
       type="button"
@@ -366,6 +377,7 @@ function QuickStart({ option, menu, onStart }: { option: PracticeOption; menu: P
       {wish && <Star aria-hidden className="absolute top-1.5 right-1.5 w-4 h-4 fill-amber-400 text-amber-400" />}
       <ExerciseTypeIcon typeKey={option.type_key} subject={option.subject} size="md" muted={repeated} />
       <span className="text-sm font-bold leading-tight text-white/90 line-clamp-2 min-h-[2.5em] flex items-center">{option.title}</span>
+      {operations && <OperationsBadge operations={operations} muted={repeated} />}
       <Payout amount={payout} muted={repeated} />
     </button>
   );
