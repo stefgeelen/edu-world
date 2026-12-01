@@ -23,14 +23,17 @@ import { AdminExerciseFamily } from '@/screens/admin/AdminExerciseFamily';
 
 let updateSpy: ReturnType<typeof vi.fn>;
 let likeSpy: ReturnType<typeof vi.fn>;
+let eqSpy: ReturnType<typeof vi.fn>;
 
 function mockRows(adminOnly: boolean) {
   updateSpy = vi.fn();
   likeSpy = vi.fn();
+  eqSpy = vi.fn();
   fromMock.mockImplementation(() => {
     const chain = fakeSupabaseChain({ data: rows(adminOnly), error: null }) as Record<string, unknown>;
     chain.update = (values: unknown) => { updateSpy(values); return chain; };
     chain.like = (column: string, pattern: string) => { likeSpy(column, pattern); return chain; };
+    chain.eq = (column: string, value: unknown) => { eqSpy(column, value); return chain; };
     return chain;
   });
 }
@@ -84,6 +87,38 @@ describe('AdminExerciseFamily — Test / Live', () => {
     mockRows(false);
     renderScreen();
     fireEvent.click(await screen.findByRole('button', { name: /Test \(enkel admins\)/ }));
+    expect(updateSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminExerciseFamily — naam per trimester', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('saves a new name for one trimester, trimmed', async () => {
+    mockRows(false);
+    renderScreen();
+    const input = await screen.findByRole('textbox', { name: 'Naam voor graad 2, Trimester 1' });
+    expect(input).toHaveValue('Nieuw');
+    const saveButtons = screen.getAllByRole('button', { name: /Naam opslaan/ });
+    expect(saveButtons[0]).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: '  Plus en min tot 10 ' } });
+    expect(saveButtons[0]).toBeEnabled();
+    fireEvent.click(saveButtons[0]);
+
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledWith({ title: 'Plus en min tot 10' }));
+    expect(eqSpy).toHaveBeenCalledWith('id', 'ex-1');
+  });
+
+  it('does not save an empty name', async () => {
+    mockRows(false);
+    renderScreen();
+    const input = await screen.findByRole('textbox', { name: 'Naam voor graad 2, Trimester 2' });
+    fireEvent.change(input, { target: { value: '   ' } });
+    expect(screen.getAllByRole('button', { name: /Naam opslaan/ })[1]).toBeDisabled();
+    fireEvent.submit(input.closest('form')!);
     expect(updateSpy).not.toHaveBeenCalled();
   });
 });

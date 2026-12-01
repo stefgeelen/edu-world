@@ -6,10 +6,12 @@ import { ArrowLeft, FlaskConical, Globe, Loader2, ToggleLeft, ToggleRight, Save 
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CONFIG_FORMS } from '@/data/exerciseConfigFields';
 import { ExerciseConfigForm } from '@/components/admin/ExerciseConfigForm';
+import { exerciseTypeName } from '@/data/exerciseCatalog';
 
 const STAGE_LABELS: Record<string, string> = {
   'stage-1': 'Trimester 1',
@@ -18,6 +20,67 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 const GRADES = [1, 2, 3, 4, 5, 6];
+
+/** Longest title that still fits on a tile in two lines. */
+const MAX_TITLE_LENGTH = 40;
+
+/**
+ * The name the child sees on the tile, per grade and trimester. The tile in
+ * Oefenen shows the title of the highest open trimester; Wishes, Snel starten
+ * and the parent portal use the same title.
+ */
+function TitleEditor({ exerciseId, label, initialTitle }: { exerciseId: string; label: string; initialTitle: string }) {
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState(initialTitle);
+  const trimmed = title.trim();
+  const changed = trimmed !== initialTitle;
+
+  const saveMutation = useMutation({
+    mutationFn: async (newTitle: string) => {
+      const { error } = await supabase.from('exercises').update({ title: newTitle }).eq('id', exerciseId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success('Naam opgeslagen.');
+      queryClient.invalidateQueries({ queryKey: ['admin-exercise-family'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-exercises'] });
+      queryClient.invalidateQueries({ queryKey: ['practice-menu'] });
+    },
+    onError: () => toast.error('Kon de naam niet opslaan.'),
+  });
+
+  const save = () => {
+    if (!trimmed || !changed) return;
+    saveMutation.mutate(trimmed);
+  };
+
+  return (
+    <form
+      className="flex items-center gap-2 mb-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+    >
+      <Input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        maxLength={MAX_TITLE_LENGTH}
+        aria-label={`Naam voor ${label}`}
+        placeholder="Naam op de tegel"
+        className="h-9 text-sm font-semibold"
+      />
+      <button
+        type="submit"
+        disabled={!trimmed || !changed || saveMutation.isPending}
+        className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 disabled:opacity-40"
+      >
+        {saveMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+        Naam opslaan
+      </button>
+    </form>
+  );
+}
 
 function ConfigEditor({ exerciseId, routePrefix, initialConfig }: { exerciseId: string; routePrefix: string; initialConfig: unknown }) {
   const queryClient = useQueryClient();
@@ -174,7 +237,7 @@ export function AdminExerciseFamily() {
     onError: () => toast.error('Kon graad niet bijwerken.'),
   });
 
-  const familyTitle = rows[0]?.title ?? routePrefix;
+  const familyTitle = rows.length ? exerciseTypeName(routePrefix, rows[0].title) : routePrefix;
   const inTest = rows.some((r) => r.admin_only);
   const gradesPresent = new Set(rows.map((r) => r.grade));
   const rowsByGrade = new Map<number, typeof rows>();
@@ -195,7 +258,10 @@ export function AdminExerciseFamily() {
         </button>
 
         <h2 className="text-2xl font-black text-slate-900 mb-1">{familyTitle}</h2>
-        <p className="text-sm text-slate-500 font-mono mb-6">{routePrefix}</p>
+        <p className="text-sm text-slate-500 font-mono mb-1">{routePrefix}</p>
+        <p className="text-xs text-slate-500 mb-6">
+          De naam per trimester is wat het kind op de tegel ziet (bij Oefenen die van het hoogste open trimester).
+        </p>
 
         {isLoading && (
           <div className="flex justify-center py-12">
@@ -310,6 +376,11 @@ export function AdminExerciseFamily() {
                         )}
                       </button>
                     </div>
+                    <TitleEditor
+                      exerciseId={row.id}
+                      label={`${grade === 0 ? '3de kleuterklas' : `graad ${grade}`}, ${STAGE_LABELS[row.stage] ?? row.stage}`}
+                      initialTitle={row.title}
+                    />
                     <ConfigEditor exerciseId={row.id} routePrefix={routePrefix} initialConfig={row.config} />
                   </motion.div>
                 ))}
