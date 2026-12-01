@@ -1,11 +1,10 @@
 import React from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Users, Gift, CreditCard, LogOut, ChevronRight, Shield, KeyRound, Lock, UserCog, MessageSquare } from 'lucide-react';
+import { Users, Gift, CreditCard, LogOut, ChevronRight, KeyRound, Lock, UserCog, MessageSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
-import { useAdminRole } from '@/hooks/useAdminRole';
 import { parentPinSession } from '@/hooks/useParentPin';
 import { toast } from 'sonner';
 import { APP_PATHS, LOGIN_PATH } from '@/routes/paths';
@@ -22,7 +21,6 @@ export function ParentLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const { isAdmin } = useAdminRole();
 
   const isActive = (item: typeof NAV_ITEMS[0]) => {
     if (item.exact) return location.pathname === item.path;
@@ -40,15 +38,6 @@ export function ParentLayout() {
               <h1 className="font-black text-xl text-slate-900">Leapio</h1>
             </div>
             <div className="flex items-center gap-2">
-              {isAdmin && (
-                <button
-                  onClick={() => navigate('/admin')}
-                  className="p-2.5 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors border border-indigo-200"
-                  title="Admin panel"
-                >
-                  <Shield className="w-5 h-5 text-indigo-600" />
-                </button>
-              )}
               <button
                 onClick={() => navigate('/auth/setup-pin?change=1&redirect=/app/parent')}
                 className="p-2.5 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors border border-blue-200"

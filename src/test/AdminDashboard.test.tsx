@@ -2,8 +2,8 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-// AdminDashboard is the shell around every admin screen: top bar (back +
-// sign-out), sidebar/mobile nav, and the Outlet for the active admin route.
+// AdminDashboard is the shell around every admin screen: top bar (title +
+// sign-out, no way back into the app), sidebar/mobile nav, and the Outlet for the active admin route.
 // It has no data fetching of its own, so these tests focus on navigation
 // wiring and sign-out cleanup, following ParentLayout.test.tsx's shape for
 // the analogous parent-portal shell.
@@ -20,9 +20,9 @@ vi.mock('react-router-dom', async (importOriginal) => {
   };
 });
 
-const signOutMock = vi.fn().mockResolvedValue({ error: null });
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { auth: { signOut: (...a: unknown[]) => signOutMock(...a) } },
+const signOutMock = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ signOut: (...a: unknown[]) => signOutMock(...a) }),
 }));
 
 import { AdminDashboard } from '@/screens/admin/AdminDashboard';
@@ -30,7 +30,7 @@ import { AdminDashboard } from '@/screens/admin/AdminDashboard';
 describe('AdminDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    signOutMock.mockResolvedValue({ error: null });
+    signOutMock.mockResolvedValue(undefined);
     pathname = '/admin/users';
   });
 
@@ -44,13 +44,11 @@ describe('AdminDashboard', () => {
     expect(screen.getByTestId('outlet')).toBeInTheDocument();
   });
 
-  it('navigates back to the parent dashboard when the back button is clicked', () => {
+  it('has no back button into the app: the header only holds the title and "Uitloggen"', () => {
     const { container } = render(<AdminDashboard />);
-    const header = container.querySelector('header');
-    const backButton = header?.querySelectorAll('button')[0];
-    expect(backButton).toBeTruthy();
-    fireEvent.click(backButton as HTMLButtonElement);
-    expect(navigateMock).toHaveBeenCalledWith('/app/home');
+    const buttons = container.querySelector('header')?.querySelectorAll('button') ?? [];
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveTextContent('Uitloggen');
   });
 
   it('navigates to the clicked nav item\'s path', () => {
@@ -69,10 +67,10 @@ describe('AdminDashboard', () => {
     expect(desktopUsers.closest('button')?.className).not.toMatch(/bg-indigo-50/);
   });
 
-  it('signs out and navigates to /auth when "Uitloggen" is clicked', async () => {
+  it('signs out on "Uitloggen" and stays on /admin, where the admin login shows', async () => {
     render(<AdminDashboard />);
     fireEvent.click(screen.getByText('Uitloggen'));
     await waitFor(() => expect(signOutMock).toHaveBeenCalled());
-    expect(navigateMock).toHaveBeenCalledWith('/toegang');
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 });

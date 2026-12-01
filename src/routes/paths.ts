@@ -86,3 +86,41 @@ export function resetExerciseOrigin() {
 export function exerciseUrl(option: { route: string; grade?: number }): string {
   return option.grade ? `/app${option.route}?leerjaar=${option.grade}` : `/app${option.route}`;
 }
+
+/**
+ * The admin panel. Not linked anywhere in the app: the admin types the URL in
+ * the browser and logs in there (`AdminRoute` shows its own login window).
+ */
+export const ADMIN_PATH = '/admin';
+
+/**
+ * Google sign-in leaves the site and comes back through /auth/callback, which
+ * normally goes on to the app. Started from the admin login, it should come
+ * back to the admin panel instead: remembered for this browser session.
+ */
+const ADMIN_RETURN_KEY = 'leapio.admin-return';
+
+export function rememberAdminReturn() {
+  try {
+    sessionStorage.setItem(ADMIN_RETURN_KEY, '1');
+  } catch {
+    // Storage blocked: the callback then goes on to the app as usual.
+  }
+}
+
+/** Whether the running sign-in was started from the admin login. */
+export function isAdminReturn(): boolean {
+  try {
+    return sessionStorage.getItem(ADMIN_RETURN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearAdminReturn() {
+  try {
+    sessionStorage.removeItem(ADMIN_RETURN_KEY);
+  } catch {
+    // Nothing stored then.
+  }
+}

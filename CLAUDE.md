@@ -63,6 +63,7 @@ Caring for the Buddy is the game; exercises are how you care for it. **Two tabs*
 **Session:** Supabase handles localStorage persistence + auto token refresh.  
 **PIN:** Verified and stored in `sessionStorage` via `useParentPin`. Cleared on auth state change.  
 **Protected routes:** `<ProtectedRoute>` checks `user && !loading`. `<AdminRoute>` additionally checks `user_roles` table.
+**Admin panel (`/admin`, `ADMIN_PATH`, since 1 Dec 2026):** linked nowhere in the app (no button in the dashboard or parent portal, no back arrow in the panel); the admin types the URL in the browser. `AdminRoute` always shows its own login window first, also when someone is already logged in (`AdminLogin` in `src/screens/admin/AdminLogin.tsx`: e-mail + password or Google, no registration, no PIN; a logged-in user's e-mail is filled in). That login unlocks the panel for that user in memory only (`src/lib/adminUnlock.ts`): a reload, a new tab or leaving `/admin` locks it again. Then an error ("Geen toegang", `AdminNoAccess`) for an account without the admin role. Google from the admin login comes back to `/admin` via `rememberAdminReturn`/`isAdminReturn` (sessionStorage) in `AuthCallback`, which unlocks. "Uitloggen" in the panel stays on `/admin`. The unlock only guards the screen; the data stays guarded server-side. Not meant for the home-screen app (no address bar).
 
 ## Design System
 **No AI-looking imagery:** no painted or photo-like scene backgrounds (the forest image was removed on 24 Nov 2026 for this); the night sky stays flat colour + stars, decoration comes from the Buddy art, icons and colour. Three looks, never mixed: **child app** (dark night sky, Nunito, gold + green), **parent portal & admin** (light, slate/blue, indigo for admin), **website** (`lp-*` tokens, Outfit/Figtree). Read `docs/design-system.md` before building or restyling a screen; reuse `VITRINE`/`DARK_ROW`, `ExerciseParts`, `BuddyBubble`, `TabBar` instead of copying classes. The browsable version is the Leapio Design System artifact (link in that file); update both when the style changes.
@@ -140,7 +141,7 @@ npm run lint      # ESLint
 - Pure logic (`generateMathQuestion`, `gradeFromAge`, `seededRandom`, `errorMessages`, `addChildLogic`, Buddy growth + payout copy)
 - E2E: `e2e/flows/` (Playwright against a local Supabase) — onboarding, starting/finishing an exercise, game-over, parent portal + PIN, Wie speelt er (see `e2e/FLOWS.md`)
 
-**What still has NO tests:** landing pages, `ResetPassword`, `AuthCallback`, and `SetupParentPin` beyond its session guard; `GameContext` / `CelebrationContext`; the `useSpeech` hook itself beyond its audio cache, online-status, install-prompt and exercise-config hooks.
+**What still has NO tests:** landing pages, `ResetPassword`, `AuthCallback` beyond its return to `/admin`, and `SetupParentPin` beyond its session guard; `GameContext` / `CelebrationContext`; the `useSpeech` hook itself beyond its audio cache, online-status, install-prompt and exercise-config hooks.
 
 **Conventions:** shared helpers live in `src/test/testUtils.tsx` (`createTestQueryClient`, `queryWrapper`, `fakeSupabaseChain`). Mock Supabase/auth at the module boundary and assert on behaviour, not implementation. Anchor time-sensitive fixtures to `Date.now()` — hooks that tick against the real clock will decay a fixed past timestamp out from under the test.
 

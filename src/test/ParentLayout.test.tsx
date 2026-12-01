@@ -4,8 +4,8 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 
 // ParentLayout is the shell around the whole parent portal. Its own logic is
 // small but security-adjacent: the header exposes the "lock" and "sign out"
-// controls that drop the parent PIN session (parentPinSession.lock), plus an
-// admin shortcut that must only appear for admins. The PIN verification itself
+// controls that drop the parent PIN session (parentPinSession.lock). There is no
+// admin shortcut: the admin panel is only reached by typing /admin. The PIN verification itself
 // lives in useParentPin/parentPinSession (covered by parentPinSession.test.ts);
 // here we pin the layout's wiring of those actions.
 
@@ -64,17 +64,11 @@ describe('ParentLayout', () => {
     expect(navigateMock).toHaveBeenCalledWith('/app/parent/rewards');
   });
 
-  it('hides the admin shortcut for non-admin parents', () => {
-    render(<ParentLayout />);
-    expect(screen.queryByTitle('Admin panel')).not.toBeInTheDocument();
-  });
-
-  it('shows the admin shortcut for admins and routes to /admin', () => {
+  it('shows no admin shortcut, also not for admins', () => {
     isAdminRef.current = true;
     render(<ParentLayout />);
-    const adminBtn = screen.getByTitle('Admin panel');
-    fireEvent.click(adminBtn);
-    expect(navigateMock).toHaveBeenCalledWith('/admin');
+    expect(screen.queryByTitle('Admin panel')).not.toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalledWith('/admin');
   });
 
   it('locks the parent session and returns to the dashboard on "Vergrendelen"', () => {

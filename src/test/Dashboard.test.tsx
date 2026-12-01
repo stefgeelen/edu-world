@@ -190,7 +190,8 @@ describe('Dashboard', () => {
     expect(screen.queryByText(/XP|Niveau|streak/i)).not.toBeInTheDocument();
   });
 
-  it('reaches the parent portal, and the admin only for admins', () => {
+  it('reaches the parent portal, and never links the admin panel (also not for admins)', () => {
+    isAdminFixture = true;
     renderDashboard();
     expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ouderportaal' }));

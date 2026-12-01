@@ -5,17 +5,9 @@ import { Mail, Lock, User, ArrowRight, Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { isPasswordValid, validatePassword, PASSWORD_MIN_LENGTH } from '@/lib/passwordValidation';
 import { useRegistrationOpen } from '@/hooks/useRegistrationOpen';
-
-const GoogleIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-    <path fill="#4285F4" d="M47.5 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h13.2c-.6 3-2.3 5.5-4.9 7.2v6h7.9c4.6-4.3 7.3-10.6 7.3-17.4z" />
-    <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.9-6c-2.1 1.4-4.8 2.3-7.9 2.3-6.1 0-11.2-4.1-13.1-9.6H2.7v6.2C6.7 42.8 14.8 48 24 48z" />
-    <path fill="#FBBC05" d="M10.9 28.9c-.5-1.4-.7-2.9-.7-4.4s.3-3 .7-4.4v-6.2H2.7C1 17.2 0 20.5 0 24s1 6.8 2.7 9.9l8.2-5z" />
-    <path fill="#EA4335" d="M24 9.6c3.4 0 6.5 1.2 8.9 3.5l6.6-6.6C35.9 2.5 30.5 0 24 0 14.8 0 6.7 5.2 2.7 14.1l8.2 5c1.9-5.5 7-9.5 13.1-9.5z" />
-  </svg>
-);
-
 import { cn } from '@/lib/utils';
+import { GoogleIcon } from '@/components/GoogleIcon';
+import { clearAdminReturn } from '@/routes/paths';
 import { toast } from 'sonner';
 import { isNotOnBetaListError, mapAuthError } from '@/lib/errorMessages';
 import { StarryBackground, Ornaments } from '@/components/dashboard/Vitrine';
@@ -164,7 +156,7 @@ export function Auth() {
         <div className="space-y-3 mb-4">
           <button
             type="button"
-            onClick={async () => { setLoading(true); await signInWithOAuth('google'); setLoading(false); }}
+            onClick={async () => { clearAdminReturn(); setLoading(true); await signInWithOAuth('google'); setLoading(false); }}
             disabled={loading}
             className="w-full h-14 rounded-2xl bg-white hover:bg-slate-50 font-bold text-slate-700 flex items-center justify-center gap-3 transition-all active:scale-[0.98] border-b-4 border-slate-300 active:border-b-2 active:translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed"
           >

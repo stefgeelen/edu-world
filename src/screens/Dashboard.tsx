@@ -6,7 +6,6 @@ import {
   Sparkles, Star, Target, Trophy, Zap, type LucideIcon,
 } from 'lucide-react';
 import { useGame, type Badge } from '@/context/GameContext';
-import { useAdminRole } from '@/hooks/useAdminRole';
 import { usePlayers } from '@/hooks/usePlayers';
 import { useBuddyRow } from '@/hooks/useBuddy';
 import { useChildGreeting } from '@/hooks/useChildGreeting';
@@ -32,7 +31,6 @@ const HEADER_BUTTON = 'h-11 min-w-11 bg-[#0f0828]/80 rounded-full flex items-cen
 export function Dashboard() {
   const navigate = useNavigate();
   const { buddy, badges } = useGame();
-  const { isAdmin } = useAdminRole();
   const { greeting } = useChildGreeting();
   // Een kleuter kan het welkom niet lezen: de Buddy zegt het.
   useKleuterSays('dashboard', greeting);
@@ -83,11 +81,6 @@ export function Dashboard() {
           <button onClick={() => navigate(APP_PATHS.whoIsPlaying)} className={cn(HEADER_BUTTON, 'px-3 border-amber-400/40')} title="Wie speelt er?" aria-label="Wissel van speler">
             <ArrowLeftRight className="w-5 h-5 text-amber-300" />
             <span className="hidden sm:inline text-sm font-black text-amber-200">Wissel</span>
-          </button>
-        )}
-        {isAdmin && (
-          <button onClick={() => navigate('/admin')} className={cn(HEADER_BUTTON, 'hidden sm:flex border-[#3b2d71]')} title="Admin" aria-label="Admin">
-            <Shield className="w-5 h-5 text-[#9d8bce]" />
           </button>
         )}
         {/* Uitloggen staat in het ouderportaal, achter de PIN: een kind logt zo niet per ongeluk uit. */}

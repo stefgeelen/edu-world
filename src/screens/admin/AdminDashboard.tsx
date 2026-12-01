@@ -1,10 +1,9 @@
 import React from 'react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Users, CreditCard, BarChart3, Shield, ChevronLeft, LogOut, Sparkles, BookOpen, MessageSquare, Bell } from 'lucide-react';
+import { Users, CreditCard, BarChart3, Shield, LogOut, Sparkles, BookOpen, MessageSquare, Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/integrations/supabase/client';
-import { APP_PATHS, LOGIN_PATH } from '@/routes/paths';
+import { useAuth } from '@/context/AuthContext';
 
 const NAV_ITEMS = [
   { path: '/admin/users', label: 'Gebruikers', icon: Users },
@@ -19,25 +18,18 @@ const NAV_ITEMS = [
 export function AdminDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { signOut } = useAuth();
 
   return (
     <div className="h-screen w-screen bg-slate-50 flex flex-col overflow-hidden">
       {/* Top bar */}
       <header className="bg-white border-b border-slate-200 px-6 py-4 pt-[max(1rem,calc(env(safe-area-inset-top)+0.5rem))] flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate(APP_PATHS.home)}
-            className="p-2 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5 text-slate-600" />
-          </button>
-          <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-indigo-600" />
-            <h1 className="text-xl font-black text-slate-900">Leapio Admin</h1>
-          </div>
+        <div className="flex items-center gap-2">
+          <Shield className="w-5 h-5 text-indigo-600" />
+          <h1 className="text-xl font-black text-slate-900">Leapio Admin</h1>
         </div>
         <button
-          onClick={async () => { await supabase.auth.signOut(); navigate(LOGIN_PATH); }}
+          onClick={() => { void signOut(); }}
           className="flex items-center gap-2 px-3 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
         >
           <LogOut className="w-4 h-4" />
