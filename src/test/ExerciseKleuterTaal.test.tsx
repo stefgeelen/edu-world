@@ -45,9 +45,16 @@ async function said(): Promise<Line[]> {
   return speakLinesMock.mock.calls[speakLinesMock.mock.calls.length - 1][0] as Line[];
 }
 
-/** The three picture buttons, as words. */
-const choices = (): PictureWord[] =>
-  KLEUTER_WORDS.filter((p) => screen.queryByRole('button', { name: p.word }));
+/**
+ * The three picture buttons, as words. One pass over the buttons: a
+ * queryByRole per word (60 words × 10 rounds) made these tests time out on CI.
+ */
+const choices = (): PictureWord[] => {
+  const names = new Set(
+    screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim()),
+  );
+  return KLEUTER_WORDS.filter((p) => names.has(p.word));
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
