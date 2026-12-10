@@ -70,7 +70,8 @@ export function ParentFeedback() {
       queryClient.invalidateQueries({ queryKey: ['feedback', user?.id] });
     },
     onError: (err: any) => {
-      const msg = err?.errors?.[0]?.message ?? err?.message ?? 'Er ging iets mis';
+      // A ZodError's own .message is the JSON of all issues: show the first issue's text.
+      const msg = (err instanceof z.ZodError ? err.issues[0]?.message : err?.message) ?? 'Er ging iets mis';
       toast.error(msg);
     },
   });

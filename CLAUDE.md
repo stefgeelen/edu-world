@@ -5,7 +5,7 @@
 - **React Query 5.83** for server state
 - **Supabase 2.101** for DB, auth, and edge functions
 - **React Router 6.30** with lazy-loaded routes
-- **React Hook Form 7.61** + **Zod 3.25** for forms
+- **React Hook Form 7.61** + **Zod 4.6** for forms
 - **Framer Motion 12.38** for animations
 - **Sonner 1.7** for toast notifications
 - **Shadcn + Radix UI** for accessible components
