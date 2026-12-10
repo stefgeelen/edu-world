@@ -103,21 +103,38 @@ export async function childIdByName(db: SupabaseClient, email: string, name: str
  * het juiste (of bewust een fout) antwoord.
  */
 export async function answerSum(page: Page, correct: boolean) {
-  const heading = page.getByRole('heading').filter({ hasText: '=' }).first();
-  await expect(heading).toContainText('?');
-  const spans = heading.locator('span');
-  const a = Number(await spans.nth(0).innerText());
-  const op = (await spans.nth(1).innerText()).trim();
-  const b = Number(await spans.nth(2).innerText());
+  // Som en knoppen in één keer lezen, en pas als de vraag klaarstaat ("?" en
+  // knoppen aan). Los na elkaar lezen kon half de vorige en half de volgende
+  // som geven terwijl die wisselde ("2 − 3").
+  type Snapshot = { a: number; op: string; b: number; options: number[] };
+  let snap: Snapshot | null = null;
+  await expect
+    .poll(async () => {
+      snap = await page.evaluate((): Snapshot | null => {
+        const heading = [...document.querySelectorAll('h1, h2, h3')].find((h) => h.textContent?.includes('='));
+        if (!heading || !heading.textContent?.includes('?')) return null;
+        const spans = heading.querySelectorAll('span');
+        const buttons = [...document.querySelectorAll('button')].filter((b) => /^\d+$/.test(b.textContent?.trim() ?? ''));
+        if (spans.length < 3 || buttons.length === 0 || buttons.some((b) => b.disabled)) return null;
+        return {
+          a: Number(spans[0].textContent),
+          op: spans[1].textContent!.trim(),
+          b: Number(spans[2].textContent),
+          options: buttons.map((b) => Number(b.textContent!.trim())),
+        };
+      });
+      return snap !== null;
+    }, { message: 'een som die klaarstaat om te beantwoorden' })
+    .toBe(true);
+
+  const { a, op, b, options } = snap!;
   const answer = op === '+' ? a + b : op === '−' || op === '-' ? a - b : op === '×' ? a * b : a / b;
-  const buttons = page.locator('button').filter({ hasText: /^\d+$/ });
-  const count = await buttons.count();
-  for (let i = 0; i < count; i++) {
-    const value = Number((await buttons.nth(i).innerText()).trim());
-    if ((value === answer) === correct) {
-      await buttons.nth(i).click();
-      return;
-    }
-  }
-  throw new Error(`Geen ${correct ? 'juist' : 'fout'} antwoord gevonden voor ${a} ${op} ${b}`);
+  const index = options.findIndex((value) => (value === answer) === correct);
+  if (index < 0) throw new Error(`Geen ${correct ? 'juist' : 'fout'} antwoord gevonden voor ${a} ${op} ${b}`);
+
+  const button = page.locator('button').filter({ hasText: /^\d+$/ }).nth(index);
+  await button.click();
+  // Wachten tot het scherm het antwoord verwerkt (knoppen even uit), zodat de
+  // volgende oproep niet nog eens dezelfde som leest.
+  await expect(button).toBeDisabled();
 }
