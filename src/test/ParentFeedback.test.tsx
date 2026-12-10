@@ -140,7 +140,7 @@ describe('ParentFeedback', () => {
 
   it('POSSIBLE BUG: surfaces the raw untranslated Supabase error message instead of mapDbError', async () => {
     // ParentFeedback.tsx ~L72-74: onError falls back to `err?.message` directly
-    // when the thrown error has no `.errors` array, unlike ParentRewards (and
+    // when the thrown error is not a ZodError, unlike ParentRewards (and
     // CLAUDE.md's documented convention) which routes Supabase errors through
     // `mapDbError` for a friendly Dutch message. A raw Postgres error string
     // (e.g. a constraint-violation message) would leak to the parent as-is.

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { canvasToRecognitionBase64, RECOGNITION_MAX_EDGE } from '@/lib/canvasRecognition';
 
 // What recognition sees decides whether a child's correct answer is accepted,
@@ -26,7 +26,7 @@ function makeSource(width: number, height: number, ink: InkBox | null): HTMLCanv
 interface Target {
   width: number;
   height: number;
-  drawImage: ReturnType<typeof vi.fn>;
+  drawImage: Mock<(...args: unknown[]) => unknown>;
   fills: { op: string; style: string }[];
 }
 

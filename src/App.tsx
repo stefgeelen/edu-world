@@ -44,7 +44,10 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
+        {/* No startTransition on navigation, as in React Router 6. With it, a
+            navigate() right after an auth call loses to a screen's own "already
+            logged in" redirect effect (signup skipped the PIN step). */}
+        <BrowserRouter useTransitions={false}>
           <AuthProvider>
             <ActivityTracker />
             <Suspense fallback={null}>

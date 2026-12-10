@@ -1,15 +1,15 @@
 # Leapio — Claude Code Context
 
 ## Stack
-- **React 18.3** + **TypeScript 5.8** + **Vite 5.4** (SWC)
+- **React 18.3** + **TypeScript 5.8** + **Vite 8** (SWC, Rolldown)
 - **React Query 5.83** for server state
 - **Supabase 2.101** for DB, auth, and edge functions
-- **React Router 6.30** with lazy-loaded routes
-- **React Hook Form 7.61** + **Zod 3.25** for forms
+- **React Router 7.18** (declarative mode, `react-router-dom`) with lazy-loaded routes
+- **React Hook Form 7.61** + **Zod 4.6** for forms
 - **Framer Motion 12.38** for animations
 - **Sonner 1.7** for toast notifications
 - **Shadcn + Radix UI** for accessible components
-- **Vitest 3.2** + **@testing-library/react 16** for tests
+- **Vitest 4.1** + **@testing-library/react 16** for tests
 
 ## Project Structure
 ```
