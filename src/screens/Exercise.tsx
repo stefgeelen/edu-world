@@ -41,14 +41,20 @@ export function Exercise() {
     setStatus('idle');
   }, [config]);
 
+  // The config arrives from the database shortly after the screen opens. Until
+  // the first answer a new config may replace the question; after that it only
+  // applies from the next question, so a late config never swaps the sum under
+  // the child's finger or wipes the feedback of an answer just given.
+  const answered = useRef(false);
   useEffect(() => {
-    regenerate();
+    if (!answered.current) regenerate();
   }, [regenerate]);
 
 
   const handleSelect = (option: number) => {
     if (status !== 'idle') return;
-    
+    answered.current = true;
+
     setSelectedOption(option);
     if (option === question.answer) {
       setStatus('correct');

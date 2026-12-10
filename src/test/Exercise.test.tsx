@@ -14,7 +14,9 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 vi.mock('@/hooks/useDifficultyLevel', () => ({ useDifficultyLevel: () => ({ key: '1-1', stage: 1, grade: 1 }) }));
-vi.mock('@/hooks/useExerciseConfig', () => ({ useExerciseConfig: (fallback: unknown) => fallback }));
+// A config that arrives later from the database (null = still the fallback).
+let lateConfig: unknown = null;
+vi.mock('@/hooks/useExerciseConfig', () => ({ useExerciseConfig: (fallback: unknown) => lateConfig ?? fallback }));
 vi.mock('@/hooks/useExerciseId', () => ({ useExerciseId: () => undefined }));
 vi.mock('@/hooks/useRecordIncompleteExercise', () => ({ useRecordIncompleteExercise: () => vi.fn() }));
 vi.mock('@/hooks/useCompleteExercise', () => ({
@@ -30,6 +32,7 @@ vi.mock('@/context/GameContext', async () => {
 vi.mock('@/hooks/useBuddyMessage', () => ({ useBuddyMessage: () => ({ getMessage: () => null, hasAvatar: false }) }));
 
 import { Exercise } from '@/screens/Exercise';
+import { DEFAULT_MATH_SUMS } from '@/data/difficultyConfig';
 
 function renderExercise() {
   // Exercise.tsx calls useParams() directly (not just via a mocked hook), so
@@ -70,7 +73,10 @@ function findWrongOptionValue(answer: number): number {
 }
 
 describe('Exercise (math sums dispatcher) component', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    lateConfig = null;
+  });
   afterEach(() => cleanup());
 
   it('selecting the correct option celebrates with confetti', () => {
@@ -104,5 +110,24 @@ describe('Exercise (math sums dispatcher) component', () => {
 
     expect(triggerConfettiMock).not.toHaveBeenCalled();
     expect(optionButton(wrong)).toBeDisabled();
+  });
+
+  it('a config that arrives after the first answer does not replace the question', () => {
+    const view = renderExercise();
+    const sum = () => [...document.querySelectorAll('h2')].find((h) => h.textContent?.includes('='))?.textContent;
+    const answer = readAnswer();
+    fireEvent.click(optionButton(answer));
+    const shown = sum();
+    expect(shown).toContain(`=${answer}`);
+
+    lateConfig = { ...DEFAULT_MATH_SUMS };
+    view.rerender(
+      <MemoryRouter>
+        <Exercise />
+      </MemoryRouter>
+    );
+
+    expect(sum()).toBe(shown);
+    expect(optionButton(answer)).toBeDisabled();
   });
 });
