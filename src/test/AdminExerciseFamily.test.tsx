@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createTestQueryClient, queryWrapper, fakeSupabaseChain } from './testUtils';
@@ -21,9 +21,9 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { AdminExerciseFamily } from '@/screens/admin/AdminExerciseFamily';
 
-let updateSpy: ReturnType<typeof vi.fn>;
-let likeSpy: ReturnType<typeof vi.fn>;
-let eqSpy: ReturnType<typeof vi.fn>;
+let updateSpy: Mock<(...args: unknown[]) => unknown>;
+let likeSpy: Mock<(...args: unknown[]) => unknown>;
+let eqSpy: Mock<(...args: unknown[]) => unknown>;
 
 function mockRows(adminOnly: boolean) {
   updateSpy = vi.fn();
