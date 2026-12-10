@@ -16,7 +16,11 @@ vi.mock('react-router-dom', async (importOriginal) => {
 vi.mock('@/hooks/useDifficultyLevel', () => ({ useDifficultyLevel: () => ({ key: '1-1', stage: 1, grade: 1 }) }));
 // A config that arrives later from the database (null = still the fallback).
 let lateConfig: unknown = null;
-vi.mock('@/hooks/useExerciseConfig', () => ({ useExerciseConfig: (fallback: unknown) => lateConfig ?? fallback }));
+let configReady = true;
+vi.mock('@/hooks/useExerciseConfig', () => ({
+  useExerciseConfig: (fallback: unknown) => lateConfig ?? fallback,
+  useExerciseConfigState: (fallback: unknown) => ({ config: lateConfig ?? fallback, ready: configReady }),
+}));
 vi.mock('@/hooks/useExerciseId', () => ({ useExerciseId: () => undefined }));
 vi.mock('@/hooks/useRecordIncompleteExercise', () => ({ useRecordIncompleteExercise: () => vi.fn() }));
 vi.mock('@/hooks/useCompleteExercise', () => ({
@@ -76,6 +80,7 @@ describe('Exercise (math sums dispatcher) component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     lateConfig = null;
+    configReady = true;
   });
   afterEach(() => cleanup());
 
@@ -129,5 +134,24 @@ describe('Exercise (math sums dispatcher) component', () => {
 
     expect(sum()).toBe(shown);
     expect(optionButton(answer)).toBeDisabled();
+  });
+
+  it('shows no sum and accepts no answer until the settings are final', () => {
+    configReady = false;
+    const view = renderExercise();
+    const buttons = () => screen.getAllByRole('button').filter((b) => /^-?\d+$/.test(b.textContent ?? ''));
+    expect(buttons().every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    fireEvent.click(buttons()[0]);
+    expect(triggerConfettiMock).not.toHaveBeenCalled();
+
+    configReady = true;
+    view.rerender(
+      <MemoryRouter>
+        <Exercise />
+      </MemoryRouter>
+    );
+    expect(buttons().every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
+    fireEvent.click(optionButton(readAnswer()));
+    expect(triggerConfettiMock).toHaveBeenCalled();
   });
 });

@@ -21,9 +21,6 @@ async function startSums(page: Page, flow?: import('../support/fixtures').FlowMe
   await expect(page).toHaveURL(/\/app\/oefenen/);
   await tap(page.getByRole('button', { name: /^Sommen/ }).first());
   await expect(page).toHaveURL(/\/app\/exercises\/math\//);
-  // Het scherm haalt zijn instellingen pas na het openen op; tot het eerste
-  // antwoord mogen die de som nog vervangen. Eerst laten uitladen.
-  await page.waitForLoadState('networkidle');
 }
 
 test('kind opent de app en start een oefening', async ({ page, flow }) => {

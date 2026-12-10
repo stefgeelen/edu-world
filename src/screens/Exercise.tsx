@@ -9,7 +9,7 @@ import { EXPLAIN, sayCalculation } from '@/data/exerciseExplanations';
 import { ExercisePrompt } from '@/components/exercise/ExerciseParts';
 import { useCompleteExercise } from '@/hooks/useCompleteExercise';
 import { useExerciseId } from '@/hooks/useExerciseId';
-import { useExerciseConfig } from '@/hooks/useExerciseConfig';
+import { useExerciseConfigState } from '@/hooks/useExerciseConfig';
 import { DEFAULT_MATH_SUMS } from '@/data/difficultyConfig';
 import { generateMathQuestion } from '@/lib/mathQuestions';
 import { exerciseExitPath } from '@/routes/paths';
@@ -24,7 +24,7 @@ export function Exercise() {
   const startTime = useRef(Date.now());
 
 
-  const config = useExerciseConfig(DEFAULT_MATH_SUMS);
+  const { config, ready } = useExerciseConfigState(DEFAULT_MATH_SUMS);
 
   const [question, setQuestion] = useState({ num1: 5, num2: 4, operator: '+', answer: 9 });
   const [options, setOptions] = useState([7, 9, 11, 8]);
@@ -41,18 +41,18 @@ export function Exercise() {
     setStatus('idle');
   }, [config]);
 
-  // The config arrives from the database shortly after the screen opens. Until
-  // the first answer a new config may replace the question; after that it only
-  // applies from the next question, so a late config never swaps the sum under
-  // the child's finger or wipes the feedback of an answer just given.
+  // The config arrives from the database shortly after the screen opens (and
+  // once more if the child's grade comes in later). The sum only shows, and can
+  // only be answered, once it is final. Should it still change after the first
+  // answer, it applies from the next sum: never a swap under the child's finger.
   const answered = useRef(false);
   useEffect(() => {
-    if (!answered.current) regenerate();
-  }, [regenerate]);
+    if (ready && !answered.current) regenerate();
+  }, [ready, regenerate]);
 
 
   const handleSelect = (option: number) => {
-    if (status !== 'idle') return;
+    if (status !== 'idle' || !ready) return;
     answered.current = true;
 
     setSelectedOption(option);
@@ -107,7 +107,14 @@ export function Exercise() {
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           className="bg-[#1c1134]/60 backdrop-blur-sm rounded-[2.5rem] md:rounded-[3rem] p-8 md:p-12 lg:p-16 short:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.3)] border-2 border-[#3b2d71] flex items-center justify-center min-h-[200px] md:min-h-[280px] lg:min-h-[320px] short:min-h-0 mb-8 md:mb-12 short:mb-6 relative overflow-hidden"
         >
-          <h2 className="text-6xl md:text-8xl lg:text-9xl xl:text-[10rem] short:text-8xl font-black text-white tracking-tight flex items-center gap-3 md:gap-6">
+          {/* Until the settings are final, keep the place but show no sum. */}
+          <h2
+            aria-hidden={!ready}
+            className={cn(
+              'text-6xl md:text-8xl lg:text-9xl xl:text-[10rem] short:text-8xl font-black text-white tracking-tight flex items-center gap-3 md:gap-6',
+              !ready && 'invisible',
+            )}
+          >
             <span className="text-cyan-400 drop-shadow-sm">{question.num1}</span>
             {/* A real minus sign, not the hyphen the generator uses. */}
             <span className="text-amber-400">{question.operator === '-' ? '−' : question.operator}</span>
@@ -123,7 +130,7 @@ export function Exercise() {
         </motion.div>
 
         {/* Options */}
-        <div className="grid grid-cols-2 gap-4 md:gap-6 lg:gap-8 short:gap-4">
+        <div className={cn('grid grid-cols-2 gap-4 md:gap-6 lg:gap-8 short:gap-4', !ready && 'invisible')}>
           {options.map((option, i) => {
             const isSelected = selectedOption === option;
             const isCorrect = status === 'correct' && isSelected;
@@ -141,7 +148,7 @@ export function Exercise() {
                 whileHover={{ scale: status === 'idle' ? 1.06 : 1 }}
                 whileTap={{ scale: status === 'idle' ? 0.95 : 1 }}
                 onClick={() => handleSelect(option)}
-                disabled={status !== 'idle'}
+                disabled={status !== 'idle' || !ready}
                 className={cn(
                   "relative h-24 md:h-28 lg:h-32 short:h-28 rounded-3xl text-4xl md:text-5xl lg:text-6xl short:text-5xl font-black transition-all duration-200 flex items-center justify-center overflow-hidden shadow-lg border-b-[6px]",
                   isCorrect
