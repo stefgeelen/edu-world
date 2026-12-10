@@ -18,6 +18,10 @@ const json = (body: unknown, status = 200) =>
   });
 
 const RECENT_SIGNUP_MS = 15 * 60 * 1000;
+// At most this many confirmation mails per hour in total, so a script filling
+// the form with other people's addresses can't burn the Brevo quota or the
+// sender's reputation. A real signup over the cap just gets no mail.
+const MAX_MAILS_PER_HOUR = 40;
 const BREVO_TIMEOUT_MS = 10_000;
 const SENDER_EMAIL = Deno.env.get('BETA_MAIL_SENDER') ?? 'info@leapio.be';
 const SUBJECT = 'Je staat op de wachtlijst van Leapio';
@@ -25,9 +29,15 @@ const SUBJECT = 'Je staat op de wachtlijst van Leapio';
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+// Anyone can put any address and name on the list, so the name is the one
+// thing in this mail a stranger controls. Only a plain name goes in the
+// greeting (letters, spaces, - ' and a dot only after an initial, at most 40
+// characters), so no links or digits can be sent from info@leapio.be this way.
+const PLAIN_NAME = /^[\p{L}][\p{L}\p{M} .'’-]{0,39}$/u;
+
 function greeting(fullName: string | null): string {
-  const name = fullName?.trim();
-  return name ? `Hallo ${name},` : 'Hallo,';
+  const name = fullName?.trim().replace(/\s+/g, ' ');
+  return name && PLAIN_NAME.test(name) && !/\.\S/u.test(name) ? `Hallo ${name},` : 'Hallo,';
 }
 
 function textBody(fullName: string | null): string {
@@ -116,6 +126,16 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
+
+    const { count: sentLastHour, error: countErr } = await admin
+      .from('beta_signups')
+      .select('id', { count: 'exact', head: true })
+      .gte('confirmation_sent_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+    if (countErr) throw countErr;
+    if ((sentLastHour ?? 0) >= MAX_MAILS_PER_HOUR) {
+      console.warn('beta confirmation mail: hourly cap reached');
+      return json({ sent: false, throttled: true });
+    }
 
     // Claim the row first, so two calls at once can never both send.
     const cutoff = new Date(Date.now() - RECENT_SIGNUP_MS).toISOString();

@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { requireUser, UPSTREAM_TIMEOUT_MS } from "../_shared/requireUser.ts";
+import { requireUserWithQuota, UPSTREAM_TIMEOUT_MS } from "../_shared/requireUser.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,13 +38,6 @@ serve(async (req) => {
   }
 
   try {
-    if (!(await requireUser(req))) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const { text } = await req.json();
 
     if (!text || typeof text !== "string") {
@@ -58,6 +51,15 @@ serve(async (req) => {
         status: 413,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Checked after the cheap input checks, so a bad request costs no quota.
+    const caller = await requireUserWithQuota(req, "synthesize-speech");
+    if (caller === "unauthorized" || caller === "quota") {
+      return new Response(
+        JSON.stringify({ error: caller === "quota" ? "Daily limit reached" : "Unauthorized" }),
+        { status: caller === "quota" ? 429 : 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
     const apiKey = Deno.env.get("ELEVENLABS_API_KEY");

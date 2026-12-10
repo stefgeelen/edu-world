@@ -3,7 +3,15 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ShieldCheck, ArrowRight, Lock } from 'lucide-react';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { useSetParentPin, useHasParentPin } from '@/hooks/useParentPin';
+import {
+  useSetParentPin,
+  useHasParentPin,
+  useParentPinResetAllowed,
+  useVerifyParentPin,
+  WrongCurrentPinError,
+  isPinLockedError,
+  pinReset,
+} from '@/hooks/useParentPin';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { NightSkyScreen, VitrineCard } from '@/components/auth/NightSky';
@@ -11,23 +19,39 @@ import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { mapDbError } from '@/lib/errorMessages';
-import { LOGIN_PATH } from '@/routes/paths';
+import { LOGIN_PATH, safeInternalPath } from '@/routes/paths';
 
 type Step = 'choose' | 'confirm';
 
 /**
  * Mandatory setup screen shown right after registration (or any time a parent
  * lacks a PIN). Forces a 4-digit numeric code, then a confirmation entry.
+ *
+ * With ?change=1 it changes an existing PIN: first the current code, unless the
+ * parent just logged in again ("Code vergeten?"). The server enforces the same
+ * rule (set_parent_pin), so opening this URL alone gets no one past the lock.
  */
 export function SetupParentPin() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const redirectTo = params.get('redirect') ?? '/app/add-child';
+  const redirectTo = safeInternalPath(params.get('redirect'), '/app/add-child');
   const isChange = params.get('change') === '1';
 
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const { data: hasPin, isLoading } = useHasParentPin();
+  const resetAllowed = useParentPinResetAllowed(isChange);
   const setPin = useSetParentPin();
+  const verify = useVerifyParentPin();
+
+  // The current code, once checked; null while it is still needed.
+  const [currentPin, setCurrentPin] = useState<string | null>(null);
+  const [current, setCurrent] = useState('');
+  const askCurrent = isChange && hasPin === true && resetAllowed.data === false && currentPin === null;
+
+  // Arrived here from "Code vergeten?": that flag has done its job.
+  useEffect(() => {
+    if (isChange) pinReset.clear();
+  }, [isChange]);
 
   // This route is public (the signup flow links straight into it), so it can be
   // reached with no session at all. set_parent_pin needs auth.uid() and raises
@@ -46,6 +70,34 @@ export function SetupParentPin() {
     });
     return () => { cancelled = true; };
   }, [authLoading, user, navigate]);
+
+  // Check the current code as soon as it has 4 digits, before the new one is
+  // picked. Wrong tries count on the server (verify_parent_pin).
+  useEffect(() => {
+    if (!askCurrent || current.length !== 4 || verify.isPending) return;
+    verify.mutate(current, {
+      onSuccess: (ok) => {
+        if (ok) {
+          setCurrentPin(current);
+        } else {
+          toast.error('De huidige code klopt niet.');
+          setCurrent('');
+        }
+      },
+      onError: (e) => {
+        toast.error(mapDbError(e) || 'Kon de code niet controleren');
+        setCurrent('');
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current, askCurrent]);
+
+  const forgotPin = async () => {
+    pinReset.request();
+    await signOut();
+    toast.info('Log opnieuw in. Daarna kies je een nieuwe toegangscode.', { duration: 8000 });
+    navigate(LOGIN_PATH, { replace: true });
+  };
 
   const [step, setStep] = useState<Step>('choose');
   const [first, setFirst] = useState('');
@@ -89,14 +141,22 @@ export function SetupParentPin() {
       return;
     }
 
-    setPin.mutate(second, {
+    setPin.mutate({ pin: second, currentPin: currentPin ?? undefined }, {
       onSuccess: () => {
         toast.success(isChange ? 'Toegangscode gewijzigd' : 'Toegangscode ingesteld');
         // First time: ask about notifications before going on (it skips itself when there is nothing to ask).
         navigate(isChange ? redirectTo : `/auth/meldingen?redirect=${encodeURIComponent(redirectTo)}`, { replace: true });
       },
-      onError: (e: any) => {
-        toast.error(mapDbError(e) || 'Kon code niet opslaan');
+      onError: (e: unknown) => {
+        if (e instanceof WrongCurrentPinError || isPinLockedError(e)) {
+          // Back to the current-code step.
+          toast.error(e instanceof WrongCurrentPinError ? e.message : mapDbError(e));
+          setCurrentPin(null);
+          setCurrent('');
+          resetAllowed.refetch();
+        } else {
+          toast.error(mapDbError(e) || 'Kon code niet opslaan');
+        }
         setSecond('');
         setFirst('');
         setStep('choose');
@@ -105,13 +165,16 @@ export function SetupParentPin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [second]);
 
-  if (authLoading || !user || isLoading) return <LoadingSpinner tone="dark" />;
+  if (authLoading || !user || isLoading || (isChange && resetAllowed.isLoading)) {
+    return <LoadingSpinner tone="dark" />;
+  }
 
-  const isConfirm = step === 'confirm';
-  const value = isConfirm ? second : first;
+  const isConfirm = !askCurrent && step === 'confirm';
+  const value = askCurrent ? current : isConfirm ? second : first;
   const onChange = (v: string) => {
     const digits = v.replace(/\D/g, '');
-    if (isConfirm) setSecond(digits);
+    if (askCurrent) setCurrent(digits);
+    else if (isConfirm) setSecond(digits);
     else setFirst(digits);
   };
 
@@ -133,7 +196,9 @@ export function SetupParentPin() {
         animate={{ y: 0, opacity: 1 }}
         className="relative z-10 text-2xl md:text-3xl font-black text-white mb-2 text-center"
       >
-        {isConfirm ? 'Bevestig je nieuwe code' : (isChange ? 'Wijzig je toegangscode' : 'Maak je toegangscode')}
+        {askCurrent
+          ? 'Voer je huidige code in'
+          : isConfirm ? 'Bevestig je nieuwe code' : (isChange ? 'Wijzig je toegangscode' : 'Maak je toegangscode')}
       </motion.h1>
       <motion.p
         initial={{ y: 10, opacity: 0 }}
@@ -141,7 +206,9 @@ export function SetupParentPin() {
         transition={{ delay: 0.1 }}
         className="relative z-10 text-[#c9bdf0] font-bold mb-8 text-center max-w-sm"
       >
-        {isConfirm
+        {askCurrent
+          ? 'Om je toegangscode te wijzigen, voer je eerst je huidige code in.'
+          : isConfirm
           ? 'Voer dezelfde 4 cijfers nogmaals in.'
           : (isChange
               ? 'Kies een nieuwe 4-cijferige code voor het ouderportaal.'
@@ -154,17 +221,19 @@ export function SetupParentPin() {
         className="relative z-10 w-full max-w-sm"
       >
         <VitrineCard className="p-6 md:p-8 flex flex-col items-center gap-5">
-          <div className="flex items-center gap-2 w-full">
-            <div className={cn('flex-1 h-1.5 rounded-full', step === 'choose' ? 'bg-amber-400' : 'bg-emerald-400')} />
-            <div className={cn('flex-1 h-1.5 rounded-full', step === 'confirm' ? 'bg-amber-400' : 'bg-[#3b2d71]')} />
-          </div>
+          {!askCurrent && (
+            <div className="flex items-center gap-2 w-full">
+              <div className={cn('flex-1 h-1.5 rounded-full', step === 'choose' ? 'bg-amber-400' : 'bg-emerald-400')} />
+              <div className={cn('flex-1 h-1.5 rounded-full', step === 'confirm' ? 'bg-amber-400' : 'bg-[#3b2d71]')} />
+            </div>
+          )}
 
           <InputOTP
-            key={step}
+            key={askCurrent ? 'current' : step}
             maxLength={4}
             value={value}
             onChange={onChange}
-            disabled={setPin.isPending}
+            disabled={setPin.isPending || verify.isPending}
             autoFocus
             inputMode="numeric"
           >
@@ -176,14 +245,24 @@ export function SetupParentPin() {
             </InputOTPGroup>
           </InputOTP>
 
-          {setPin.isPending && (
-            <p className="text-xs font-bold text-[#c9bdf0]">Opslaan…</p>
+          {(setPin.isPending || verify.isPending) && (
+            <p className="text-xs font-bold text-[#c9bdf0]">{verify.isPending ? 'Controleren…' : 'Opslaan…'}</p>
           )}
 
           <div className="flex items-center gap-2 text-[11px] font-bold text-[#9d8bce] uppercase tracking-widest">
             <ShieldCheck className="w-3.5 h-3.5" />
             Versleuteld opgeslagen
           </div>
+
+          {askCurrent && (
+            <button
+              type="button"
+              onClick={forgotPin}
+              className="text-xs font-bold text-amber-300 hover:text-amber-200 transition-colors"
+            >
+              Code vergeten?
+            </button>
+          )}
 
           {isConfirm && (
             <button

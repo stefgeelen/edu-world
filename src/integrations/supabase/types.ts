@@ -39,6 +39,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_usage: {
+        Row: {
+          calls: number
+          day: string
+          fn: string
+          user_id: string
+        }
+        Insert: {
+          calls?: number
+          day: string
+          fn: string
+          user_id: string
+        }
+        Update: {
+          calls?: number
+          day?: string
+          fn?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       badges: {
         Row: {
           created_at: string
@@ -593,18 +614,24 @@ export type Database = {
       parent_pins: {
         Row: {
           created_at: string
+          failed_attempts: number
+          locked_until: string | null
           pin_hash: string
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
+          failed_attempts?: number
+          locked_until?: string | null
           pin_hash: string
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          failed_attempts?: number
+          locked_until?: string | null
           pin_hash?: string
           updated_at?: string
           user_id?: string
@@ -1252,6 +1279,7 @@ export type Database = {
           table_number: number
         }[]
       }
+      claim_api_call: { Args: { p_fn: string }; Returns: boolean }
       complete_exercise: {
         Args: {
           p_answers?: Json
@@ -1276,6 +1304,7 @@ export type Database = {
       }
       my_players: { Args: never; Returns: Json }
       parent_child_allowance: { Args: { p_parent_id: string }; Returns: number }
+      parent_pin_reset_allowed: { Args: never; Returns: boolean }
       plan_max_children: {
         Args: { p_plan: Database["public"]["Enums"]["subscription_plan"] }
         Returns: number
@@ -1362,7 +1391,10 @@ export type Database = {
         Args: { p_child_ids: string[] }
         Returns: undefined
       }
-      set_parent_pin: { Args: { p_pin: string }; Returns: undefined }
+      set_parent_pin: {
+        Args: { p_current_pin?: string; p_pin: string }
+        Returns: string
+      }
       sync_paused_children: {
         Args: { p_parent_id: string }
         Returns: undefined

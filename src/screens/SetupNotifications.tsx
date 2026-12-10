@@ -8,6 +8,7 @@ import { AddToHomeScreen } from '@/components/AddToHomeScreen';
 import { useInstallPrompt } from '@/hooks/useInstallPrompt';
 import { usePushStatus } from '@/hooks/usePushNotifications';
 import { cn } from '@/lib/utils';
+import { safeInternalPath } from '@/routes/paths';
 
 /**
  * Onboarding step right after the parent PIN: ask once whether the parent
@@ -19,7 +20,7 @@ import { cn } from '@/lib/utils';
 export function SetupNotifications() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const redirectTo = params.get('redirect') ?? '/app/add-child';
+  const redirectTo = safeInternalPath(params.get('redirect'), '/app/add-child');
   const { status, isLoading, enable } = usePushStatus();
   const install = useInstallPrompt();
   const [showInstall, setShowInstall] = useState(false);

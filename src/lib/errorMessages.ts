@@ -110,6 +110,9 @@ export function mapDbError(error: AnyError): string {
   if (lower.includes('pin moet exact 4 cijfers')) {
     return 'De toegangscode moet uit precies 4 cijfers bestaan.';
   }
+  if (lower.includes('pin locked')) {
+    return 'Te veel verkeerde pogingen. Probeer het over een paar minuten opnieuw.';
+  }
   if (lower.includes('niet ingelogd')) {
     return 'Je sessie is verlopen. Log opnieuw in.';
   }

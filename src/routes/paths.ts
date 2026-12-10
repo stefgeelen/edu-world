@@ -124,3 +124,16 @@ export function clearAdminReturn() {
     // Nothing stored then.
   }
 }
+
+/**
+ * A `?redirect=` value is only followed when it is a path inside this app:
+ * it starts with one `/` (not `//` or `/\`, which a browser reads as another
+ * site) and has no scheme or control characters. Anything else gives `fallback`.
+ */
+export function safeInternalPath(value: string | null | undefined, fallback: string): string {
+  if (!value || !value.startsWith('/')) return fallback;
+  if (value.startsWith('//') || value.startsWith('/\\')) return fallback;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\\]/.test(value)) return fallback;
+  return value;
+}

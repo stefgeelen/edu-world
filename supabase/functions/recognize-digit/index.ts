@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { requireUser, UPSTREAM_TIMEOUT_MS } from "../_shared/requireUser.ts";
+import { requireUserWithQuota, UPSTREAM_TIMEOUT_MS } from "../_shared/requireUser.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,8 +21,6 @@ serve(async (req) => {
   }
 
   try {
-    if (!(await requireUser(req))) return json({ error: "Unauthorized" }, 401);
-
     const { imageBase64, target } = await req.json();
 
     if (typeof imageBase64 !== "string" || !imageBase64 || typeof target !== "number") {
@@ -31,6 +29,11 @@ serve(async (req) => {
     if (imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
       return json({ error: "Image too large" }, 413);
     }
+
+    // Checked after the cheap input checks, so a bad request costs no quota.
+    const caller = await requireUserWithQuota(req, "recognize-digit");
+    if (caller === "unauthorized") return json({ error: "Unauthorized" }, 401);
+    if (caller === "quota") return json({ error: "Daily limit reached" }, 429);
 
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",

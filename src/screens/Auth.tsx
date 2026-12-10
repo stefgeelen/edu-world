@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Lock, User, ArrowRight, Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { afterLoginPath } from '@/hooks/useParentPin';
 import { isPasswordValid, validatePassword, PASSWORD_MIN_LENGTH } from '@/lib/passwordValidation';
 import { useRegistrationOpen } from '@/hooks/useRegistrationOpen';
 import { cn } from '@/lib/utils';
@@ -36,7 +37,7 @@ export function Auth() {
 
   // Redirect if already logged in
   React.useEffect(() => {
-    if (user) navigate('/app', { replace: true });
+    if (user) navigate(afterLoginPath(), { replace: true });
   }, [user, navigate]);
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -90,7 +91,7 @@ export function Auth() {
       if (error) {
         toast.error(mapAuthError(error));
       } else {
-        navigate('/app', { replace: true });
+        navigate(afterLoginPath(), { replace: true });
       }
     }
 

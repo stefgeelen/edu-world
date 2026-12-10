@@ -3,11 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Lock, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { useHasParentPin, useVerifyParentPin, parentPinSession } from '@/hooks/useParentPin';
+import { useHasParentPin, useVerifyParentPin, parentPinSession, isPinLockedError, pinReset } from '@/hooks/useParentPin';
+import { useAuth } from '@/context/AuthContext';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { toast } from 'sonner';
-import { APP_PATHS } from '@/routes/paths';
+import { APP_PATHS, LOGIN_PATH } from '@/routes/paths';
 
+// Mirrors the server (verify_parent_pin), which really enforces it: 5 wrong
+// tries, then a lock of at least a minute.
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 60_000;
 
@@ -25,6 +28,7 @@ export function ParentPinGate({ children }: ParentPinGateProps) {
   const navigate = useNavigate();
   const { data: hasPin, isLoading } = useHasParentPin();
   const verify = useVerifyParentPin();
+  const { signOut } = useAuth();
 
   const [unlocked, setUnlocked] = useState<boolean>(parentPinSession.isUnlocked());
   const [pin, setPin] = useState('');
@@ -76,10 +80,25 @@ export function ParentPinGate({ children }: ParentPinGateProps) {
         }
         // Geen toast bij gewone foutpoging — inline banner toont dit al.
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       setPin('');
-      toast.error(e?.message ?? 'Kon PIN niet controleren');
+      if (isPinLockedError(e)) {
+        setAttempts(MAX_ATTEMPTS);
+        setLockedUntil(Date.now() + LOCK_MS);
+        toast.error('Te veel verkeerde pogingen. Probeer het over een paar minuten opnieuw.');
+        return;
+      }
+      toast.error((e as Error | null)?.message ?? 'Kon PIN niet controleren');
     }
+  };
+
+  // "Code vergeten?": log in again with the password (or Google); a fresh
+  // login may set a new code without the old one.
+  const forgotPin = async () => {
+    pinReset.request();
+    await signOut();
+    toast.info('Log opnieuw in. Daarna kies je een nieuwe toegangscode.', { duration: 8000 });
+    navigate(LOGIN_PATH, { replace: true });
   };
 
   if (isLoading) return <LoadingSpinner />;
@@ -179,6 +198,14 @@ export function ParentPinGate({ children }: ParentPinGateProps) {
           <ShieldCheck className="w-3.5 h-3.5" />
           Versleuteld opgeslagen
         </div>
+
+        <button
+          type="button"
+          onClick={forgotPin}
+          className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors"
+        >
+          Code vergeten?
+        </button>
       </motion.div>
     </div>
   );

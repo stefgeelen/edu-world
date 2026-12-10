@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { unlockAdmin } from '@/lib/adminUnlock';
+import { afterLoginPath } from '@/hooks/useParentPin';
 import { NOT_ON_BETA_LIST_MESSAGE, isNotOnBetaListError } from '@/lib/errorMessages';
 import { ADMIN_PATH, LOGIN_PATH, clearAdminReturn, isAdminReturn } from '@/routes/paths';
 
@@ -55,7 +56,7 @@ export function AuthCallback() {
         return;
       }
       if (data) {
-        navigate('/app', { replace: true });
+        navigate(afterLoginPath(), { replace: true });
       } else {
         navigate('/auth/setup-pin?redirect=/app/add-child', { replace: true });
       }
