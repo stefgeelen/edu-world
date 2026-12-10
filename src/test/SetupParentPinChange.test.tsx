@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -67,6 +67,17 @@ function renderScreen(url = '/auth/setup-pin?change=1&redirect=/app/parent') {
 const typePin = (pin: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value: pin } });
 
 describe('SetupParentPin, changing an existing PIN', () => {
+  // input-otp starts 2 s and 5 s timers that touch window; with real timers
+  // they could fire after this file's environment is gone (an unhandled
+  // "window is not defined" in CI). Fake ones are simply dropped.
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
