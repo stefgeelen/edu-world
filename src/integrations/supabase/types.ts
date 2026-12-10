@@ -98,6 +98,7 @@ export type Database = {
       }
       beta_signups: {
         Row: {
+          access_granted_at: string | null
           child_grade: string | null
           confirmation_sent_at: string | null
           created_at: string
@@ -109,6 +110,7 @@ export type Database = {
           user_agent: string | null
         }
         Insert: {
+          access_granted_at?: string | null
           child_grade?: string | null
           confirmation_sent_at?: string | null
           created_at?: string
@@ -120,6 +122,7 @@ export type Database = {
           user_agent?: string | null
         }
         Update: {
+          access_granted_at?: string | null
           child_grade?: string | null
           confirmation_sent_at?: string | null
           created_at?: string
@@ -988,6 +991,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_grant_beta_access: { Args: { p_email: string }; Returns: string }
       _beta_open_mail_pending_rows: {
         Args: never
         Returns: {

@@ -143,25 +143,20 @@ describe('AdminBetaSignups', () => {
   });
 
   describe('Toegang geven', () => {
-    function chainWithInsert(insertResult: { data: null; error: unknown }) {
-      const insertSpy = vi.fn();
-      fromMock.mockImplementation(() => {
-        const chain = fakeSupabaseChain({ data: [SIGNUP_1], error: null });
-        chain.insert = (row: unknown) => {
-          insertSpy(row);
-          return fakeSupabaseChain(insertResult);
-        };
-        return chain;
-      });
-      return insertSpy;
+    // admin_grant_beta_access answers 'granted' or 'already'; the other RPCs
+    // on this screen (pending open-beta mails) get 0.
+    function grantRpc(result: { data: unknown; error: unknown }) {
+      fromMock.mockReturnValue(fakeSupabaseChain({ data: [SIGNUP_1, { ...SIGNUP_2, access_granted_at: '2026-01-07T10:00:00Z' }], error: null }));
+      rpcMock.mockImplementation((fn: string) =>
+        Promise.resolve(fn === 'admin_grant_beta_access' ? result : { data: 0, error: null }));
     }
 
     it('keeps the button disabled until a valid email is typed', async () => {
-      chainWithInsert({ data: null, error: null });
+      grantRpc({ data: 'granted', error: null });
       renderScreen();
-      await screen.findByText('1 aanmelding');
+      await screen.findByText('2 aanmeldingen');
 
-      const button = screen.getByRole('button', { name: /Toegang geven/ });
+      const button = screen.getByRole('button', { name: /^Toegang geven$/ });
       expect(button).toBeDisabled();
       fireEvent.change(screen.getByLabelText('E-mailadres'), { target: { value: 'geen-adres' } });
       expect(button).toBeDisabled();
@@ -169,38 +164,52 @@ describe('AdminBetaSignups', () => {
       expect(button).toBeEnabled();
     });
 
-    it('puts the email (lowercased) on the list with source "admin · toegang"', async () => {
-      const insertSpy = chainWithInsert({ data: null, error: null });
+    it('grants the email (lowercased) through the server function', async () => {
+      grantRpc({ data: 'granted', error: null });
       renderScreen();
-      await screen.findByText('1 aanmelding');
+      await screen.findByText('2 aanmeldingen');
 
       fireEvent.change(screen.getByLabelText('E-mailadres'), { target: { value: '  Nieuw@Example.test ' } });
-      fireEvent.click(screen.getByRole('button', { name: /Toegang geven/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Toegang geven$/ }));
 
       await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
-      expect(insertSpy).toHaveBeenCalledWith({ email: 'nieuw@example.test', source: 'admin · toegang' });
+      expect(rpcMock).toHaveBeenCalledWith('admin_grant_beta_access', { p_email: 'nieuw@example.test' });
       expect(screen.getByLabelText('E-mailadres')).toHaveValue('');
     });
 
-    it('says the address already has access when it is on the list', async () => {
-      chainWithInsert({ data: null, error: { code: '23505', message: 'duplicate' } });
+    it('shows who has access, and grants a waiting-list row with one tap', async () => {
+      grantRpc({ data: 'granted', error: null });
       renderScreen();
-      await screen.findByText('1 aanmelding');
+      await screen.findByText('2 aanmeldingen');
 
-      fireEvent.change(screen.getByLabelText('E-mailadres'), { target: { value: 'parent1@example.test' } });
-      fireEvent.click(screen.getByRole('button', { name: /Toegang geven/ }));
+      const granted = screen.getByText('parent2@example.test').closest('tr') as HTMLElement;
+      expect(granted.textContent).toContain('Ja');
+      expect(screen.queryByRole('button', { name: 'parent2@example.test toegang geven' })).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: 'parent1@example.test toegang geven' }));
+      await waitFor(() => expect(rpcMock).toHaveBeenCalledWith('admin_grant_beta_access', { p_email: 'parent1@example.test' }));
+      await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    });
+
+    it('says the address already has access', async () => {
+      grantRpc({ data: 'already', error: null });
+      renderScreen();
+      await screen.findByText('2 aanmeldingen');
+
+      fireEvent.change(screen.getByLabelText('E-mailadres'), { target: { value: 'parent2@example.test' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Toegang geven$/ }));
 
       await waitFor(() => expect(toastInfo).toHaveBeenCalled());
       expect(toastError).not.toHaveBeenCalled();
     });
 
     it('shows an error toast when saving fails', async () => {
-      chainWithInsert({ data: null, error: { code: '42501', message: 'denied' } });
+      grantRpc({ data: null, error: { code: '42501', message: 'denied' } });
       renderScreen();
-      await screen.findByText('1 aanmelding');
+      await screen.findByText('2 aanmeldingen');
 
       fireEvent.change(screen.getByLabelText('E-mailadres'), { target: { value: 'nieuw@example.test' } });
-      fireEvent.click(screen.getByRole('button', { name: /Toegang geven/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Toegang geven$/ }));
 
       await waitFor(() => expect(toastError).toHaveBeenCalled());
     });

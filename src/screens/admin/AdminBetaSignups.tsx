@@ -25,34 +25,31 @@ interface BetaSignup {
   child_grade: string | null;
   source: string | null;
   created_at: string;
+  access_granted_at: string | null;
 }
 
 async function fetchBetaSignups(): Promise<BetaSignup[]> {
   const { data, error } = await supabase
     .from('beta_signups')
-    .select('id, email, full_name, child_grade, source, created_at')
+    .select('id, email, full_name, child_grade, source, created_at, access_granted_at')
     .order('created_at', { ascending: false })
     .limit(1000);
   if (error) throw error;
   return data || [];
 }
 
-// Wie op de wachtlijst staat, mag tijdens de beta een account maken
-// (20261019120000_signup_only_from_beta_list.sql). Toegang geven = het adres
-// op de lijst zetten; telt als campagne "admin".
+// Zolang de registratie dicht is, mag alleen wie een admin toegang gaf een
+// account maken; op de wachtlijst staan is niet genoeg
+// (20261210160000_security_low_priority.sql). Een nieuw adres komt op de
+// lijst met bron "admin · toegang" (campagne "admin").
 export const ADMIN_GRANT_SOURCE = 'admin · toegang';
 
-class AlreadyOnListError extends Error {}
+class AlreadyGrantedError extends Error {}
 
 async function grantBetaAccess(email: string): Promise<void> {
-  const { error } = await supabase.from('beta_signups').insert({
-    email: email.trim().toLowerCase(),
-    source: ADMIN_GRANT_SOURCE,
-  });
-  if (error) {
-    if (error.code === '23505') throw new AlreadyOnListError();
-    throw error;
-  }
+  const { data, error } = await supabase.rpc('admin_grant_beta_access', { p_email: email.trim().toLowerCase() });
+  if (error) throw error;
+  if (data === 'already') throw new AlreadyGrantedError();
 }
 
 // Van de lijst halen: dit adres kan tijdens de beta geen nieuw account meer
@@ -307,14 +304,14 @@ function OpenBetaMail() {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function toCSV(rows: BetaSignup[]): string {
-  const header = ['email', 'full_name', 'child_grade', 'source', 'created_at'];
+  const header = ['email', 'full_name', 'child_grade', 'source', 'created_at', 'access_granted_at'];
   const escape = (v: string | null) => {
     if (v == null) return '';
     const s = String(v).replace(/"/g, '""');
     return /[",\n]/.test(s) ? `"${s}"` : s;
   };
   const lines = rows.map(r =>
-    [r.email, r.full_name, r.child_grade, r.source, r.created_at].map(escape).join(',')
+    [r.email, r.full_name, r.child_grade, r.source, r.created_at, r.access_granted_at].map(escape).join(',')
   );
   return [header.join(','), ...lines].join('\n');
 }
@@ -334,8 +331,8 @@ export function AdminBetaSignups() {
       queryClient.invalidateQueries({ queryKey: ['admin-beta-signups'] });
     },
     onError: (e: Error) => {
-      if (e instanceof AlreadyOnListError) {
-        toast.info('Dit adres staat al op de lijst en kan al een account maken.');
+      if (e instanceof AlreadyGrantedError) {
+        toast.info('Dit adres had al toegang en kan een account maken.');
         return;
       }
       toast.error('Toegang geven is mislukt. Probeer het opnieuw.');
@@ -417,7 +414,7 @@ export function AdminBetaSignups() {
         <div>
           <h3 className="font-black text-slate-900">Toegang geven</h3>
           <p className="text-slate-500 text-sm">
-            Zolang de registratie dicht is, kan enkel wie op deze lijst staat een account maken. Zet hier een e-mailadres op de lijst.
+            Zolang de registratie dicht is, kan enkel wie jij toegang gaf een account maken. Op de wachtlijst staan is niet genoeg.
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -464,13 +461,14 @@ export function AdminBetaSignups() {
                 <th className="text-left px-4 py-3 font-bold text-slate-700">Leerjaar</th>
                 <th className="text-left px-4 py-3 font-bold text-slate-700">Bron</th>
                 <th className="text-left px-4 py-3 font-bold text-slate-700">Datum</th>
+                <th className="text-left px-4 py-3 font-bold text-slate-700">Toegang</th>
                 <th className="px-4 py-3"><span className="sr-only">Acties</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-12 text-center text-slate-500">
                     Nog geen aanmeldingen.
                   </td>
                 </tr>
@@ -487,6 +485,20 @@ export function AdminBetaSignups() {
                   <td className="px-4 py-3 text-slate-500">{r.source || '—'}</td>
                   <td className="px-4 py-3 text-slate-500">
                     {new Date(r.created_at).toLocaleString('nl-BE', { dateStyle: 'short', timeStyle: 'short' })}
+                  </td>
+                  <td className="px-4 py-3">
+                    {r.access_granted_at ? (
+                      <span className="text-emerald-700 font-bold">Ja</span>
+                    ) : (
+                      <button
+                        onClick={() => grant.mutate(r.email)}
+                        disabled={grant.isPending}
+                        aria-label={`${r.email} toegang geven`}
+                        className="text-indigo-600 hover:text-indigo-800 font-bold disabled:opacity-50"
+                      >
+                        Geef toegang
+                      </button>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
